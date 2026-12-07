@@ -186,12 +186,29 @@ await p.setViewportSize({ width: 390, height: 844 }); await p.goto('http://house
 await p.click('#mnext'); await p.waitForTimeout(300); await shot('10-next-month');
 const nextYm = await p.evaluate(() => location.pathname.slice(1));
 ok('› goes to next month at its own address, showing the plan', /^\d{4}-\d{2}$/.test(nextYm) && await p.evaluate(() => !document.querySelector('.plan') && document.querySelectorAll('.row .pick[data-pickt]').length > 3 && document.getElementById('sum').hidden));
+const aheadT = await p.$eval('.row[data-ahead]', (el) => el.dataset.edit);
+await p.click(`.row[data-ahead][data-edit="${aheadT}"] .ck`); await p.waitForTimeout(500);
+ok('a later month has check boxes; checking one marks it done early', await p.evaluate((t) => document.querySelector(`.row[data-edit="${t}"]`).classList.contains('done'), aheadT) && JSON.parse(HOUSE.m.get('m:' + nextYm))[aheadT].done === true);
+await shot('10b-done-early');
 await p.click('#mprev'); await p.waitForTimeout(300);
 ok('‹ comes back to this month at /', await p.evaluate(() => location.pathname === '/' && document.querySelectorAll('.row .ck').length > 0 && !document.getElementById('sum').hidden));
 await p.click('#mprev'); await p.waitForTimeout(800); await shot('10-last-month');
 ok('‹ again shows last month as it was', await p.evaluate(() => /done in/i.test(document.querySelector('.plan').textContent) && [...document.querySelectorAll('.row')].some((r) => r.textContent.includes('Polish') || r.textContent.length > 0)));
 await p.goBack(); await p.waitForTimeout(300);
 ok('the browser Back steps back through the months', await p.evaluate(() => location.pathname === '/'));
+// Swipe left/right between months.
+await p.goto('http://house.test/'); await p.click('#cover'); await p.waitForSelector('.row'); await p.waitForTimeout(300);
+const swipe = (dx) => p.evaluate((dx) => { const v = document.getElementById('view'); const mk = (x) => new Touch({ identifier: 1, target: v, clientX: x, clientY: 400 }); v.dispatchEvent(new TouchEvent('touchstart', { touches: [mk(200)], changedTouches: [mk(200)], bubbles: true })); v.dispatchEvent(new TouchEvent('touchend', { touches: [], changedTouches: [mk(200 + dx)], bubbles: true })); }, dx);
+await swipe(-150); await p.waitForTimeout(300);
+const afterLeft = await p.evaluate(() => location.pathname);
+await swipe(150); await p.waitForTimeout(300);
+ok('swiping left goes to next month, right comes back', /^\/\d{4}-\d{2}$/.test(afterLeft) && await p.evaluate(() => location.pathname) === '/');
+// Find a job.
+await p.click('#srch'); await p.fill('#sq', 'sump'); await p.waitForTimeout(150); await shot('11-search');
+ok('search finds jobs by name', await p.evaluate(() => [...document.querySelectorAll('#sres .row')].map((r) => r.textContent).join('|').includes('Test sump pump')));
+await p.click('#sres .row'); await p.waitForTimeout(200);
+ok('tapping a result opens that job', await p.evaluate(() => document.getElementById('s-title').value === 'Test sump pump'));
+await p.evaluate(() => closeSheet());
 // Opening a page address directly: no cover, straight to that page.
 await p.setViewportSize({ width: 390, height: 844 }); await p.goto('http://house.test/providers'); await p.waitForSelector('.pc'); await p.waitForTimeout(300);
 ok('opening /providers directly shows Providers without the cover', await p.evaluate(() => document.getElementById('cover').hidden && document.getElementById('mname').textContent === 'Providers'));

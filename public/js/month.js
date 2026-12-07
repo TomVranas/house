@@ -24,10 +24,13 @@ function renderOtherMonth(){
     for(const c of CATS){ const T=L.filter(x=>task(x.tid).cat===c).sort((a,b)=>task(a.tid).title.localeCompare(task(b.tid).title)); if(T.length) h+=`<h2>${ICON[c].replace('class="i"','class="i ci"')}${c}<small>${T.length}</small></h2><div class="list">${T.map(rowHtml).join('')}</div>`; }
     $('view').innerHTML=h; return;
   }
+  // Later months: the plan, with check boxes for jobs done early.
+  if(!PAST[v]){ PAST[v]=[]; fetch('/api/house?ym='+v,{cache:'no-store'}).then(r=>r.json()).then(j=>{ PAST[v]=j.inst||[]; for(const x of PAST[v]) if(!D.inst.some(i=>i.tid===x.tid&&i.ym===x.ym)) D.inst.push(x); if(VYM===v) render(); }).catch(()=>{}); }
+  for(const x of PAST[v]) if(!D.inst.some(i=>i.tid===x.tid&&i.ym===x.ym)) D.inst.push(x);
   const T=D.tasks.filter(t=>t.months.includes(m));
   let h='';
   for(const c of CATS){ const G=T.filter(t=>t.cat===c).sort((a,b)=>a.title.localeCompare(b.title)); if(!G.length) continue;
-    h+=`<h2>${ICON[c].replace('class="i"','class="i ci"')}${c}<small>${G.length}</small></h2><div class="list">${G.map(t=>{ const p=t.provider?prov(t.provider):null; return `<div class="row" data-edit="${esc(t.id)}"><div class="tx"><div class="tt">${esc(t.title)}</div><div class="meta">${t.weather?`<span class="cold">${t.weather.when==='warm'?ICON.sun:ICON.frost}Waits for the weather</span>`:''}${t.who==='contractor'&&p?`<span>${esc(p.name)}</span>`:''}</div></div><button class="pick" type="button" data-pickt="${esc(t.id)}" aria-label="Assigned: ${esc(WHO[t.who]||'nobody')}. Change">${whoBadge(t.who)}</button></div>`; }).join('')}</div>`; }
+    h+=`<h2>${ICON[c].replace('class="i"','class="i ci"')}${c}<small>${G.length}</small></h2><div class="list">${G.map(t=>{ const p=t.provider?prov(t.provider):null; const x=D.inst.find(i=>i.tid===t.id&&i.ym===v), dn=!!(x&&x.done); return `<div class="row${dn?' done':''}" data-edit="${esc(t.id)}" data-ahead="${esc(v)}"><button class="ck" aria-label="${dn?'Mark not done':'Done early'}">${ICON.check}</button><div class="tx"><div class="tt">${esc(t.title)}</div><div class="meta">${t.weather?`<span class="cold">${t.weather.when==='warm'?ICON.sun:ICON.frost}Waits for the weather</span>`:''}${t.who==='contractor'&&p?`<span>${esc(p.name)}</span>`:''}</div></div><button class="pick" type="button" data-pickt="${esc(t.id)}" aria-label="Assigned: ${esc(WHO[t.who]||'nobody')}. Change">${whoBadge(t.who)}</button></div>`; }).join('')}</div>`; }
   if(!T.length) h+='<div class="empty">Nothing planned for '+esc(ymLabel(v))+'.</div>';
   $('view').innerHTML=h;
 }

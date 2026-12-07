@@ -24,6 +24,25 @@ function renderSettings(){
 }
 $('setbtn').onclick=()=>go(TAB==='settings'?'month':'settings');
 
+/* ---------- swipe left/right between months (front page) ---------- */
+let SW=null;
+$('view').addEventListener('touchstart',e=>{ if(TAB!=='month'||e.touches.length!==1||e.target.closest('#whopop')) return; SW={x:e.touches[0].clientX,y:e.touches[0].clientY,t:Date.now()}; },{passive:true});
+$('view').addEventListener('touchend',e=>{ if(!SW) return; const dx=e.changedTouches[0].clientX-SW.x, dy=e.changedTouches[0].clientY-SW.y, dt=Date.now()-SW.t; SW=null;
+  if(Math.abs(dx)>70&&Math.abs(dy)<45&&dt<700){ const b=$(dx<0?'mnext':'mprev'); if(b&&!b.hidden) stepMonth(dx<0?1:-1); } },{passive:true});
+
+/* ---------- find a job (bottom-left) ---------- */
+function openSearch(){
+  // Opens from the top, so the phone's keyboard doesn't cover the box or the results.
+  $('sheet').classList.add('top');
+  openSheet(`<h3>Find a job</h3><input class="search" id="sq" type="search" placeholder="Gutters, filters, Wrangler…" autocomplete="off" style="margin-top:0"><div class="sres list" id="sres" style="margin-top:10px"></div>`);
+  const q=$('sq'), out=$('sres');
+  const show=()=>{ const v=q.value.trim().toLowerCase(); const L=D.tasks.filter(t=>!v||[t.title,t.cat,(prov(t.provider)||{}).name||'',t.notes||''].join(' ').toLowerCase().includes(v)).sort((a,b)=>a.title.localeCompare(b.title)).slice(0,60);
+    out.innerHTML=L.length?L.map(t=>{ const often=t.months.length===12?'Every month':t.months.length?t.months.map(m=>MS[m-1]).join(' · '):'No months set'; return `<div class="row" data-find="${esc(t.id)}"><div class="tx"><div class="tt">${esc(t.title)}</div><div class="meta"><span>${ICON[t.cat]||''}${esc(t.cat)}</span><span>${esc(often)}</span></div></div>${whoBadge(t.who)}</div>`; }).join(''):'<div class="empty">No match.</div>'; };
+  q.oninput=show; show(); setTimeout(()=>q.focus(),60);
+  out.onclick=e=>{ const r=e.target.closest('[data-find]'); if(!r) return; $('sheet').classList.remove('top'); const t=task(r.dataset.find), x=D.inst.find(i=>i.tid===t.id&&i.ym===D.ym)||D.inst.find(i=>i.tid===t.id&&!i.done); openTask(t,x||null); };
+}
+$('srch').onclick=openSearch;
+
 /* ---------- the cover (only on arrival at the front page) ---------- */
 let COVT=0;
 function openCover(){ clearTimeout(COVT); $('cover').classList.add('open'); setTimeout(()=>{ if($('cover').classList.contains('open')) $('cover').hidden=true; },950); }

@@ -2,7 +2,7 @@
 // Plain scripts (no build), loaded in order by index.html; they share one page scope.
 /* ---------- sheets ---------- */
 function openSheet(html){ $('sheetbody').innerHTML=html; $('sheet').hidden=false; $('scrim').hidden=false; document.body.style.overflow='hidden'; }
-function closeSheet(){ SHEET_PASTE=null; $('sheet').hidden=true; $('scrim').hidden=true; document.body.style.overflow=''; }
+function closeSheet(){ SHEET_PASTE=null; $('sheet').classList.remove('top'); $('sheet').hidden=true; $('scrim').hidden=true; document.body.style.overflow=''; }
 $('scrim').onclick=closeSheet;
 let TY=0; $('sheet').addEventListener('touchstart',e=>{ TY=e.touches[0].clientY; },{passive:true});
 $('sheet').addEventListener('touchend',e=>{ if($('sheet').scrollTop<=0&&e.changedTouches[0].clientY-TY>90) closeSheet(); },{passive:true});

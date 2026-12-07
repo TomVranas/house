@@ -272,6 +272,16 @@ export async function apiPost(request, env) {
     await putJ(env, k, cur);
     return J({ ok: true, inst: x, tasks });
   }
+  if (op === 'ahead') {
+    // Done early: a later month's job checked off before its month starts. Its month then finds it already done.
+    const t = tasks.find((t) => t.id === b.tid), ym = S(b.ym, 7), now = ymNow();
+    if (!t || !/^\d{4}-\d{2}$/.test(ym) || ym <= now || ym > ymAdd(now, 12) || !t.months.includes(+ym.slice(5))) return J({ error: 'Not a job for that month.' }, 400);
+    const k = 'm:' + ym, cur = await getJ(env, k, {});
+    const x = cur[t.id] || (cur[t.id] = newInst(t, ym));
+    x.done = !!b.done; x.doneAt = x.done ? Date.now() : 0; x.by = x.done ? S(b.by, 20) || x.who : '';
+    await putJ(env, k, cur);
+    return J({ ok: true, inst: x });
+  }
   if (op === 'trigger') {
     const t = tasks.find((t) => t.id === b.tid); if (!t || !t.weather) return J({ error: 'not a weather task' }, 400);
     return J({ ok: true, inst: await trigger(env, todo, t, b.due, b.why) });

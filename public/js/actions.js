@@ -7,6 +7,7 @@ $('view').addEventListener('click',async e=>{
   const mo=e.target.closest('.mo'); if(mo){ YM_SEL=+mo.dataset.m; const y=window.scrollY, top=$('view').getBoundingClientRect().top+y; renderYear(); if(y>top) window.scrollTo({top}); return; }
   const pk=e.target.closest('.pick'); if(pk){ e.stopPropagation(); openPick(pk); return; }
   const ck=e.target.closest('.ck'); const row=e.target.closest('.row');
+  if(ck&&row&&row.dataset.ahead){ e.stopPropagation(); doneAhead(row.dataset.edit,row.dataset.ahead); return; }
   if(ck&&row){ e.stopPropagation(); const x=D.inst.find(i=>i.tid===row.dataset.tid&&i.ym===row.dataset.ym); if(x) toggleDone(x); return; }
   if(row&&row.dataset.tid){ const x=D.inst.find(i=>i.tid===row.dataset.tid&&i.ym===row.dataset.ym); openTask(task(row.dataset.tid),x); return; }
   if(row&&row.dataset.edit){ openTask(task(row.dataset.edit),null); return; }
@@ -20,6 +21,12 @@ $('view').addEventListener('click',async e=>{
 });
 $('fab').onclick=()=>{ if(TAB==='systems') openItem({}); else if(TAB==='providers') openProvider({}); else openTask(null,null); };
 
+// A later month's job, done early.
+async function doneAhead(tid,ym){
+  const x=D.inst.find(i=>i.tid===tid&&i.ym===ym), done=!(x&&x.done);
+  try{ const j=await api({op:'ahead',tid,ym,done,by:(x&&x.who)||task(tid).who}); if(x) Object.assign(x,j.inst); else D.inst.push(j.inst); render(); if(done) toast('Done early for '+ymLabel(ym),()=>doneAhead(tid,ym)); }
+  catch(e){ toast(e.message||'That didn’t save.'); }
+}
 async function toggleDone(x){
   const was=x.done; x.done=!was; x.by=x.done?x.who:''; render();
   try{
