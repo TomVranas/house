@@ -18,9 +18,11 @@ export function todoClient(env) {
     ready,
     async list(fresh) { if (!ready) return []; if (!cache || fresh) cache = await call('GET'); return cache; },
     async get(id) { return (await this.list()).find((t) => t.id === id) || null; },
-    async create(t) { const j = await call('POST', { title: t.title, due: t.due, area: 'House', star: false, repeat: '', notes: t.notes || '' }); if (cache && j.task) cache.push(j.task); return j.task; },
+    async create(t) { const j = await call('POST', { title: t.title, due: t.due || '', area: 'House', star: false, repeat: '', notes: t.notes || '' }); if (cache && j.task) cache.push(j.task); return j.task; },
     async setDone(id, done) { const j = await call('PUT', { id, done: !!done }); if (cache && j.task) { const i = cache.findIndex((x) => x.id === id); if (i >= 0) cache[i] = j.task; } return j.task; },
-    async rename(id, title) { return (await call('PUT', { id, title })).task; },
+    async update(id, fields) { const j = await call('PUT', Object.assign({ id }, fields)); if (cache && j.task) { const i = cache.findIndex((x) => x.id === id); if (i >= 0) cache[i] = j.task; } return j.task; },
+    // The To-do list can lag a fresh write by a minute or two; before treating a task as deleted, ask for it directly.
+    async exists(id) { try { await call('PUT', { id }); return true; } catch (e) { return !/ 404/.test(e.message); } },
     async remove(id) { await call('DELETE', null, '?id=' + encodeURIComponent(id)); if (cache) cache = cache.filter((x) => x.id !== id); },
   };
 }
