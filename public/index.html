@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="House">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#F4EFE6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1E2124" media="(prefers-color-scheme: dark)">
+<meta name="robots" content="noindex, nofollow">
+<title>House</title>
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+/* House, in the Stone & Silk look: silk ivory and stone, terracotta for anything overdue. */
+:root{
+  --bg:#F4EFE6; --surface:#FBF8F2; --ink:#2F3337; --muted:#77716A; --line:#E1D8CA; --stone:#5E6266; --champ:#E6D9C3; --champ-ink:#8A7350;
+  --green:#6F8F5E; --terra:#A4533B; --gold:#B8893A; --act:#2F3337; --act-ink:#F4EFE6; --frost:#5C7F98;
+  --display:"Cormorant Garamond", Georgia, serif; --body:"Jost", system-ui, -apple-system, "Segoe UI", sans-serif; color-scheme:light;
+}
+@media (prefers-color-scheme: dark){ :root{ --bg:#1E2124; --surface:#272B2F; --ink:#F1EBE0; --muted:#A39C92; --line:#3A3F44; --stone:#6B7075; --champ:#3A3631; --champ-ink:#CDBFA5; --act:#CDBFA5; --act-ink:#1E2124; --terra:#D07A5E; --frost:#8DB3CC; color-scheme:dark } }
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background-color:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.45;padding:env(safe-area-inset-top) 0 calc(110px + env(safe-area-inset-bottom));
+  background-image:repeating-linear-gradient(0deg,rgba(120,100,70,.035) 0 1px,transparent 1px 3px),repeating-linear-gradient(90deg,rgba(120,100,70,.03) 0 1px,transparent 1px 4px)}
+button,input,select,textarea{font:inherit;color:inherit}
+.wrap{max-width:560px;margin:0 auto;padding:0 16px}
+header{position:relative;padding-top:10px}
+#homebtn{position:absolute;right:0;top:10px;width:34px;height:34px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;color:var(--ink)}
+.kick{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:500;margin-top:6px}
+h1{font-family:var(--display);font-weight:500;font-size:44px;margin:4px 0 12px;line-height:1}
+h2{font-family:var(--display);font-weight:600;font-size:22px;margin:22px 2px 6px;display:flex;align-items:center;gap:8px}
+h2 small{font-family:var(--body);font-size:12px;font-weight:500;color:var(--muted);letter-spacing:.02em;margin-left:auto}
+h2 .ci{width:22px;height:22px;color:var(--champ-ink)}
+svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+
+/* summary card: progress + week of weather */
+.sum{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:14px 14px 12px;display:grid;grid-template-columns:84px 1fr;gap:14px;align-items:center}
+.ring{width:84px;height:84px;position:relative}
+.ring svg{width:84px;height:84px;transform:rotate(-90deg)}
+.ring b{position:absolute;inset:0;display:grid;place-items:center;font-family:var(--display);font-size:26px;font-weight:600;line-height:1;text-align:center}
+.ring b small{display:block;font-family:var(--body);font-size:10px;font-weight:500;color:var(--muted);letter-spacing:.06em;text-transform:uppercase;margin-top:2px}
+.wx{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center;font-size:12px}
+.wx div{padding:4px 0;border-radius:9px}
+.wx .d{color:var(--muted);font-weight:500;font-size:11px}
+.wx .h{font-weight:600}
+.wx .l{color:var(--muted)}
+.wx .fz .l{color:var(--frost);font-weight:600}
+.sumline{grid-column:1/-1;font-size:13px;color:var(--muted);display:flex;gap:6px;align-items:center;border-top:1px solid var(--line);padding-top:10px}
+.sumline:empty{display:none}
+.sumline svg{color:var(--frost)}
+
+/* tabs */
+.tabs{display:flex;gap:6px;margin:16px 0 4px;overflow-x:auto;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{flex:none;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:8px 14px;font-weight:500;font-size:14px;cursor:pointer;display:flex;align-items:center;gap:6px;color:var(--ink)}
+.tab[aria-selected="true"]{background:var(--act);color:var(--act-ink);border-color:var(--act)}
+.chips{display:flex;gap:6px;margin:12px 0 0;overflow-x:auto;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;border:1px solid var(--line);background:none;border-radius:999px;padding:5px 12px;font-size:13px;font-weight:500;cursor:pointer;display:flex;align-items:center;gap:6px;color:var(--ink)}
+.chip[aria-pressed="true"]{background:var(--champ);border-color:var(--champ)}
+.chip .n{color:var(--muted);font-weight:400}
+
+/* task rows */
+.list{background:var(--surface);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.row{display:flex;align-items:center;gap:12px;padding:11px 12px;border-top:1px solid var(--line);cursor:pointer}
+.row:first-child{border-top:0}
+.ck{flex:none;width:26px;height:26px;border-radius:50%;border:1.5px solid var(--stone);background:none;display:grid;place-items:center;cursor:pointer;padding:0;color:var(--act-ink)}
+.ck svg{width:14px;height:14px;opacity:0}
+.row.done .ck{background:var(--green);border-color:var(--green);color:#fff}
+.row.done .ck svg{opacity:1}
+.row.done .tt{color:var(--muted);text-decoration:line-through;text-decoration-color:var(--line)}
+.tx{flex:1;min-width:0}
+.tt{font-weight:500;line-height:1.25}
+.meta{font-size:12px;color:var(--muted);display:flex;gap:8px;flex-wrap:wrap;margin-top:2px;align-items:center}
+.meta span{display:inline-flex;align-items:center;gap:4px}
+.meta svg{width:13px;height:13px}
+.meta .late{color:var(--terra);font-weight:500}
+.meta .cold{color:var(--frost);font-weight:500}
+.who{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:600;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.who.tom{background:var(--act);color:var(--act-ink);border-color:var(--act)}
+.who.allison{background:var(--champ);border-color:var(--champ);color:var(--champ-ink)}
+.who.contractor{color:var(--champ-ink)}
+.who svg{width:15px;height:15px}
+details.donebox{margin-top:14px}
+details.donebox summary{cursor:pointer;color:var(--muted);font-size:14px;font-weight:500;padding:6px 2px;list-style:none}
+details.donebox summary::-webkit-details-marker{display:none}
+.empty{text-align:center;color:var(--muted);padding:34px 10px;font-family:var(--display);font-size:22px;font-style:italic}
+.empty small{display:block;font-family:var(--body);font-style:normal;font-size:13px;margin-top:6px}
+
+/* year */
+.yr{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}
+.mo{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px 10px 9px;cursor:pointer;text-align:left}
+.mo[aria-pressed="true"]{border-color:var(--ink)}
+.mo.now{box-shadow:inset 0 0 0 1.5px var(--gold)}
+.mo b{font-family:var(--display);font-size:20px;font-weight:600;display:block;line-height:1.1}
+.mo span{font-size:12px;color:var(--muted)}
+.bars{display:flex;gap:2px;margin-top:7px;height:4px}
+.bars i{display:block;height:4px;border-radius:2px;background:var(--champ-ink);opacity:.55}
+
+/* cards (systems, providers) */
+.cards{display:grid;gap:10px;margin-top:12px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:12px;display:flex;gap:12px;align-items:flex-start;cursor:pointer}
+.card img,.card .ph{flex:none;width:64px;height:64px;border-radius:12px;object-fit:cover;background:var(--champ);display:grid;place-items:center;color:var(--champ-ink)}
+.card .ph svg{width:26px;height:26px}
+.card .tx b{font-weight:600;display:block}
+.card .tx .sub{font-size:13px;color:var(--muted)}
+.tag{display:inline-block;margin-top:6px;background:var(--champ);color:var(--champ-ink);border-radius:8px;padding:2px 8px;font-size:12px;font-weight:600;margin-right:4px}
+.acts{display:flex;gap:6px;margin-top:8px}
+.btn{border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:6px 12px;font-size:13px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px;text-decoration:none;color:var(--ink)}
+.btn svg{width:15px;height:15px}
+.btn.pri{background:var(--act);color:var(--act-ink);border-color:var(--act)}
+.btn.wide{width:100%;justify-content:center;padding:11px;border-radius:12px;font-size:15px}
+.btn.danger{color:var(--terra)}
+.addrow{display:flex;gap:8px;margin-top:12px}
+.addrow .btn{flex:1;justify-content:center;padding:10px;border-radius:12px;border-style:dashed;background:none}
+.sugg{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.search{width:100%;border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:10px 12px;margin-top:12px}
+
+/* sheet */
+#scrim{position:fixed;inset:0;background:rgba(20,18,15,.38);z-index:20}
+#sheet{position:fixed;left:0;right:0;bottom:0;z-index:21;background:var(--bg);border-radius:20px 20px 0 0;max-height:90vh;overflow:auto;padding:8px 16px calc(20px + env(safe-area-inset-bottom));box-shadow:0 -10px 40px rgba(0,0,0,.18)}
+#sheet .grab{width:40px;height:4px;border-radius:2px;background:var(--line);margin:4px auto 10px}
+#sheet h3{font-family:var(--display);font-size:26px;font-weight:600;margin:4px 0 12px;line-height:1.1}
+.f{margin-top:12px}
+.f>label,.lab{display:block;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+.f input,.f select,.f textarea{width:100%;border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:10px 12px;font-size:16px}
+.f textarea{min-height:70px;resize:vertical}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.seg button{border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:10px 6px;font-weight:600;font-size:14px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px;color:var(--ink)}
+.seg button[aria-pressed="true"]{background:var(--act);color:var(--act-ink);border-color:var(--act)}
+.seg button[aria-pressed="true"] .who.tom{background:var(--act-ink);color:var(--act);border-color:var(--act-ink)}
+.mos{display:grid;grid-template-columns:repeat(6,1fr);gap:5px}
+.mos button{border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:7px 0;font-size:13px;font-weight:500;cursor:pointer;color:var(--ink)}
+.mos button[aria-pressed="true"]{background:var(--champ);border-color:var(--champ-ink);color:var(--champ-ink);font-weight:600}
+.pcard{border:1px solid var(--line);background:var(--surface);border-radius:14px;padding:10px 12px;margin-top:8px}
+.pcard b{display:block}
+.pcard .sub{font-size:13px;color:var(--muted)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.foot{display:flex;gap:8px;margin-top:18px}
+.foot .btn{flex:1;justify-content:center;padding:11px;border-radius:12px;font-size:15px}
+.note{font-size:13px;color:var(--muted);margin-top:8px;display:flex;gap:6px;align-items:flex-start}
+.note svg{width:15px;height:15px;margin-top:2px}
+
+#fab{position:fixed;right:18px;bottom:calc(22px + env(safe-area-inset-bottom));width:56px;height:56px;border-radius:50%;border:0;background:var(--act);color:var(--act-ink);display:grid;place-items:center;box-shadow:0 8px 24px rgba(0,0,0,.2);cursor:pointer;z-index:10}
+#fab svg{width:24px;height:24px}
+#toast{position:fixed;left:16px;right:16px;bottom:calc(90px + env(safe-area-inset-bottom));max-width:520px;margin:0 auto;background:var(--act);color:var(--act-ink);border-radius:14px;padding:12px 14px;display:flex;align-items:center;gap:10px;z-index:30;font-size:14px}
+#toast span{flex:1}
+#toast button{border:0;background:none;color:inherit;font-weight:700;cursor:pointer}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <a id="homebtn" href="https://me.tomvranas.com/" aria-label="Home" title="Home"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg></a>
+  <div class="kick" id="kick">Glenview</div>
+</header>
+<h1>House</h1>
+
+<section class="sum" id="sum" aria-label="This month">
+  <div class="ring" id="ring"></div>
+  <div class="wx" id="wx" aria-label="Glenview, next 7 days"></div>
+  <div class="sumline" id="sumline"></div>
+</section>
+
+<nav class="tabs" role="tablist" id="tabs">
+  <button class="tab" role="tab" data-t="month" aria-selected="true">This month</button>
+  <button class="tab" role="tab" data-t="year" aria-selected="false">Year</button>
+  <button class="tab" role="tab" data-t="systems" aria-selected="false">Systems</button>
+  <button class="tab" role="tab" data-t="providers" aria-selected="false">Providers</button>
+</nav>
+
+<main id="view"><div class="empty">Opening the house…</div></main>
+</div>
+
+<button id="fab" aria-label="Add"></button>
+<div id="scrim" hidden></div>
+<div id="sheet" role="dialog" aria-modal="true" hidden><div class="grab"></div><div id="sheetbody"></div></div>
+<div id="toast" hidden role="status"><span></span><button type="button">Undo</button></div>
+<input type="file" id="photo" accept="image/*" capture="environment" hidden>
+
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const MON=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const MS=MON.map(m=>m.slice(0,3));
+const CATS=['Kitchen','Inside','Systems','Outside','Cars','Admin','Appointments'];
+const WHO={tom:'Tom',allison:'Allison',contractor:'Contractor'};
+const GLENVIEW={lat:42.0698,lon:-87.7878};
+const P='<svg class="i" viewBox="0 0 24 24" aria-hidden="true">';
+const ICON={
+  Kitchen:P+'<path d="M4 11h16v2a6 6 0 0 1-6 6h-4a6 6 0 0 1-6-6z"/><path d="M2 11h2M20 11h2"/><path d="M9 7c0-1.5 1-1.5 1-3M14 7c0-1.5 1-1.5 1-3"/></svg>',
+  Inside:P+'<path d="M5 11V8a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v3"/><path d="M3 13a2 2 0 0 1 4 0v2h10v-2a2 2 0 0 1 4 0v5H3z"/><path d="M5 18v2M19 18v2"/></svg>',
+  Systems:P+'<circle cx="12" cy="12" r="8"/><path d="M12 12c0-3 1-5 3-5 0 2-1 4-3 5zM12 12c3 0 5 1 5 3-2 0-4-1-5-3zM12 12c0 3-1 5-3 5 0-2 1-4 3-5zM12 12c-3 0-5-1-5-3 2 0 4 1 5 3z"/></svg>',
+  Outside:P+'<path d="M12 3l5 7h-3l4 6H6l4-6H7z"/><path d="M12 16v5"/></svg>',
+  Cars:P+'<path d="M5 16h14v-4l-2-5H7l-2 5z"/><path d="M5 12h14"/><circle cx="8" cy="16.5" r="1.6"/><circle cx="16" cy="16.5" r="1.6"/></svg>',
+  Admin:P+'<path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4M10 12h5M10 16h5"/></svg>',
+  Appointments:P+'<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/><path d="M12 13v4M10 15h4"/></svg>',
+  check:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>',
+  wrench:P+'<path d="M14.5 6.5a4 4 0 0 0 5 5L12 19a2.1 2.1 0 0 1-3-3l7.5-7.5"/><path d="M14.5 6.5L17 4l3 3-2.5 2.5"/></svg>',
+  phone:P+'<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>',
+  text:P+'<path d="M4 5h16v11H9l-5 4z"/></svg>',
+  book:P+'<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4M9 15l2 2 4-4"/></svg>',
+  todo:P+'<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 12l3 3 5-6"/></svg>',
+  frost:P+'<path d="M12 2v20M4 6l16 12M20 6L4 18"/><path d="M9 3l3 2 3-2M9 21l3-2 3 2"/></svg>',
+  sun:P+'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5"/></svg>',
+  plus:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+  camera:P+'<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>',
+  pen:P+'<path d="M4 20h4L19 9l-4-4L4 16z"/></svg>',
+  late:P+'<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>',
+  box:P+'<path d="M3 7l9-4 9 4v10l-9 4-9-4z"/><path d="M3 7l9 4 9-4M12 11v10"/></svg>'
+};
+const whoBadge=w=>w==='contractor'?`<span class="who contractor" title="Contractor">${ICON.wrench}</span>`:`<span class="who ${w}" title="${WHO[w]||''}">${w==='allison'?'A':'T'}</span>`;
+
+let D={tasks:[],providers:[],items:[],inst:[],ym:''}, TAB='month', WHOF='all', YM_SEL=0, WX=null, QUERY='';
+try{ TAB=localStorage.getItem('house.tab')||'month'; }catch(e){}
+
+const task=id=>D.tasks.find(t=>t.id===id);
+const prov=id=>D.providers.find(p=>p.id===id);
+const curM=()=>+D.ym.slice(5);
+const ymLabel=ym=>MON[+ym.slice(5)-1];
+const telHref=p=>'tel:'+String(p).replace(/[^\d+]/g,'');
+const smsHref=p=>'sms:'+String(p).replace(/[^\d+]/g,'');
+const todayStr=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/Chicago'}).format(new Date());
+
+async function api(body){ const r=await fetch('/api/house',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)}); const j=await r.json().catch(()=>({})); if(!r.ok) throw new Error(j.error||'That didn’t save.'); return j; }
+
+async function load(){
+  try{ const r=await fetch('/api/house',{cache:'no-store'}); if(!r.ok) throw 0; D=await r.json(); }catch(e){ $('view').innerHTML='<div class="empty">Couldn’t load the house.<small>Pull down to try again.</small></div>'; return; }
+  $('kick').textContent='Glenview · '+ymLabel(D.ym)+' '+D.ym.slice(0,4);
+  render();
+  weather();
+}
+
+/* To-do sync happens on the server (src/house.js), through Tom's To-do API: his tasks and every appointment are To-do tasks tagged House. */
+async function setInst(x,patch){ const j=await api(Object.assign({op:'inst',ym:x.ym,tid:x.tid},patch)); Object.assign(x,j.inst); if(j.tasks) D.tasks=j.tasks; return x; }
+
+/* ---------- weather: 7 days for Glenview, and the jobs that wait for it ---------- */
+async function weather(){
+  try{
+    const u=`https://api.open-meteo.com/v1/forecast?latitude=${GLENVIEW.lat}&longitude=${GLENVIEW.lon}&daily=temperature_2m_max,temperature_2m_min&temperature_unit=fahrenheit&timezone=America%2FChicago&forecast_days=7`;
+    const j=await (await fetch(u)).json(); const d=j.daily; if(!d||!d.time) return;
+    WX=d.time.map((t,i)=>({date:t,hi:Math.round(d.temperature_2m_max[i]),lo:Math.round(d.temperature_2m_min[i])}));
+  }catch(e){ return; }
+  renderWx();
+  const m=curM(); let added=false;
+  for(const t of D.tasks){
+    const w=t.weather; if(!w||!w.window||m<w.window[0]||m>w.window[1]) continue;
+    if(D.inst.some(x=>x.tid===t.id)) continue;
+    const day=WX.find(x=>w.when==='warm'?x.hi>=w.high_f:x.lo<=w.low_f); if(!day) continue;
+    const key='house.wx.'+t.id+'.'+todayStr(); try{ if(sessionStorage.getItem(key)) continue; sessionStorage.setItem(key,'1'); }catch(e){}
+    const dn=new Date(day.date+'T12:00:00').toLocaleDateString('en-US',{weekday:'short'});
+    const why=w.when==='warm'?`${day.hi}° on ${dn}`:(w.when==='frost'?`Frost ${dn} night, ${day.lo}°`:`${day.lo}° on ${dn}`);
+    try{ const j=await api({op:'trigger',tid:t.id,due:day.date,why}); if(j.inst&&!D.inst.some(x=>x.tid===t.id)){ D.inst.push(j.inst); added=true; } }catch(e){}
+  }
+  if(added) render();
+}
+function renderWx(){
+  if(!WX){ $('wx').innerHTML=''; return; }
+  $('wx').innerHTML=WX.map(x=>{ const d=new Date(x.date+'T12:00:00'); return `<div class="${x.lo<=32?'fz':''}"><div class="d">${'SMTWTFS'[d.getDay()]}</div><div class="h">${x.hi}°</div><div class="l">${x.lo}°</div></div>`; }).join('');
+}
+
+/* ---------- render ---------- */
+function render(){
+  document.querySelectorAll('.tab').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.t===TAB)));
+  $('sum').hidden=TAB!=='month'; renderRing(); renderWx();
+  $('fab').innerHTML=ICON.plus;
+  if(TAB==='month') renderMonth(); else if(TAB==='year') renderYear(); else if(TAB==='systems') renderSystems(); else renderProviders();
+}
+function monthInst(){ return D.inst.filter(x=>!x.skip&&task(x.tid)); }
+function renderRing(){
+  const L=monthInst().filter(x=>x.ym===D.ym), done=L.filter(x=>x.done).length, n=L.length, f=n?done/n:0, C=2*Math.PI*36;
+  $('ring').innerHTML=`<svg viewBox="0 0 84 84"><circle cx="42" cy="42" r="36" fill="none" stroke="var(--line)" stroke-width="6"/><circle cx="42" cy="42" r="36" fill="none" stroke="var(--green)" stroke-width="6" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-f)}"/></svg><b>${done}/${n}<small>done</small></b>`;
+  const late=monthInst().filter(x=>x.ym!==D.ym&&!x.done).length;
+  const wxw=D.inst.filter(x=>x.why&&!x.done).map(x=>`${esc(task(x.tid).title)} · ${esc(x.why)}`)[0];
+  if(D.todo===false){ $('sumline').innerHTML=`${ICON.todo}<span>Not linked to your to-do list right now.</span>`; return; }
+  $('sumline').innerHTML=wxw?`${ICON.frost}<span>${wxw}</span>`:(late?`${ICON.late}<span>${late} carried over from last month</span>`:'');
+}
+function rowHtml(x){
+  const t=task(x.tid), p=t.provider?prov(t.provider):null, meta=[];
+  if(x.ym!==D.ym&&!x.done) meta.push(`<span class="late">${ICON.late}From ${MS[+x.ym.slice(5)-1]}</span>`);
+  if(x.why&&!x.done) meta.push(`<span class="cold">${t.weather&&t.weather.when==='warm'?ICON.sun:ICON.frost}${esc(x.why)}</span>`);
+  if(x.who==='contractor'&&p) meta.push(`<span>${esc(p.name)}</span>`);
+  if(x.todo&&x.todo!=='gone'&&!x.done) meta.push(`<span title="On your to-do list">${ICON.todo}To-do</span>`);
+  if(x.done&&x.by) meta.push(`<span>${esc(WHO[x.by]||x.by)}</span>`);
+  return `<div class="row${x.done?' done':''}" data-tid="${esc(x.tid)}" data-ym="${esc(x.ym)}"><button class="ck" aria-label="${x.done?'Mark not done':'Mark done'}">${ICON.check}</button><div class="tx"><div class="tt">${esc(t.title)}</div><div class="meta">${meta.join('')}</div></div>${whoBadge(x.who)}</div>`;
+}
+function renderMonth(){
+  const all=monthInst(), cnt=w=>all.filter(x=>!x.done&&(w==='all'||x.who===w)).length;
+  const f=all.filter(x=>WHOF==='all'||x.who===WHOF);
+  const open=f.filter(x=>!x.done), done=f.filter(x=>x.done);
+  let h=`<div class="chips" role="group" aria-label="Who">${['all','tom','allison','contractor'].map(w=>`<button class="chip" data-who="${w}" aria-pressed="${WHOF===w}">${w==='all'?'Everyone':WHO[w]} <span class="n">${cnt(w)}</span></button>`).join('')}</div>`;
+  if(!open.length) h+=`<div class="empty">${all.length?'All done for '+ymLabel(D.ym)+'.':'Nothing on for '+ymLabel(D.ym)+'.'}<small>${done.length?done.length+' finished this month':''}</small></div>`;
+  for(const c of CATS){
+    const L=open.filter(x=>task(x.tid).cat===c).sort((a,b)=>(a.ym>b.ym?1:-1)||task(a.tid).title.localeCompare(task(b.tid).title));
+    if(!L.length) continue;
+    h+=`<h2>${ICON[c].replace('class="i"','class="i ci"')}${c}<small>${L.length}</small></h2><div class="list">${L.map(rowHtml).join('')}</div>`;
+  }
+  if(done.length) h+=`<details class="donebox"><summary>Done this month · ${done.length}</summary><div class="list">${done.sort((a,b)=>b.doneAt-a.doneAt).map(rowHtml).join('')}</div></details>`;
+  $('view').innerHTML=h;
+}
+function renderYear(){
+  const m0=YM_SEL||curM();
+  const per=m=>D.tasks.filter(t=>t.months.includes(m));
+  let h=`<div class="yr">${MON.map((n,i)=>{ const L=per(i+1), by=CATS.map(c=>L.filter(t=>t.cat===c).length); return `<button class="mo${i+1===curM()?' now':''}" data-m="${i+1}" aria-pressed="${i+1===m0}"><b>${n.slice(0,3)}</b><span>${L.length} tasks</span><div class="bars">${by.map(k=>k?`<i style="flex:${k}"></i>`:'').join('')}</div></button>`; }).join('')}</div>`;
+  const L=per(m0);
+  h+=`<h2>${MON[m0-1]}<small>${L.length} tasks</small></h2>`;
+  for(const c of CATS){
+    const T=L.filter(t=>t.cat===c).sort((a,b)=>a.title.localeCompare(b.title)); if(!T.length) continue;
+    h+=`<h2 style="font-size:18px;margin-top:14px">${ICON[c].replace('class="i"','class="i ci"')}${c}</h2><div class="list">${T.map(t=>{ const p=t.provider?prov(t.provider):null, often=t.months.length===12?'Every month':t.months.length>1?t.months.map(m=>MS[m-1]).join(' · '):'Once a year'; return `<div class="row" data-edit="${esc(t.id)}"><div class="tx"><div class="tt">${esc(t.title)}</div><div class="meta"><span>${esc(often)}</span>${t.weather?`<span class="cold">${t.weather.when==='warm'?ICON.sun:ICON.frost}Weather</span>`:''}${t.who==='contractor'&&p?`<span>${esc(p.name)}</span>`:''}</div></div>${whoBadge(t.who)}</div>`; }).join('')}</div>`;
+  }
+  $('view').innerHTML=h;
+}
+const SUGG=['Furnace','A/C condenser','Water heater','Humidifier','Sump pump','Refrigerator','Dishwasher','Washer','Dryer','Range','Garage door opener','Wrangler','Grand Cherokee'];
+function renderSystems(){
+  const L=D.items.slice().sort((a,b)=>a.name.localeCompare(b.name));
+  let h=`<div class="addrow"><button class="btn" id="addphoto">${ICON.camera}Photo of a label</button><button class="btn" id="additem">${ICON.pen}Add by hand</button></div>`;
+  if(!L.length) h+=`<div class="empty">Nothing recorded yet.<small>Snap the rating label on the furnace, water heater or a car door jamb, and it fills in the model, serial and filter size.</small></div><div class="sugg">${SUGG.map(s=>`<button class="chip" data-sugg="${esc(s)}">${esc(s)}</button>`).join('')}</div>`;
+  h+=`<div class="cards">${L.map(it=>`<div class="card" data-item="${esc(it.id)}">${it.img?`<img src="/api/house?img=${esc(it.img)}" alt="" loading="lazy">`:`<div class="ph">${ICON.box}</div>`}<div class="tx"><b>${esc(it.name)}</b><div class="sub">${esc([it.brand,it.model].filter(Boolean).join(' '))}${it.location?' · '+esc(it.location):''}</div>${it.filter?`<span class="tag">Filter ${esc(it.filter)}</span>`:''}${it.installed?`<span class="tag">Since ${esc(it.installed)}</span>`:''}${it.warranty?`<span class="tag">Warranty ${esc(it.warranty)}</span>`:''}</div></div>`).join('')}</div>`;
+  $('view').innerHTML=h;
+}
+function renderProviders(){
+  const q=QUERY.toLowerCase();
+  const L=D.providers.filter(p=>!q||[p.name,p.trade].concat(p.contact||[]).join(' ').toLowerCase().includes(q));
+  let h=`<input class="search" id="pq" type="search" placeholder="Search providers or trades" value="${esc(QUERY)}">`;
+  for(const g of ['Critical','Handymen','Other','Professional']){
+    const G=L.filter(p=>p.group===g).sort((a,b)=>a.trade.localeCompare(b.trade)||a.name.localeCompare(b.name)); if(!G.length) continue;
+    h+=`<h2>${g==='Critical'?'Critical':g==='Handymen'?'Handymen & painters':g==='Professional'?'Professional':'Other trades'}<small>${G.length}</small></h2><div class="cards" style="margin-top:6px">${G.map(provCard).join('')}</div>`;
+  }
+  if(!L.length) h+='<div class="empty">No match.</div>';
+  $('view').innerHTML=h;
+  const pq=$('pq'); pq.oninput=()=>{ QUERY=pq.value; const pos=pq.selectionStart; renderProviders(); const n=$('pq'); n.focus(); try{ n.setSelectionRange(pos,pos); }catch(e){} };
+}
+function provCard(p){
+  const ph=(p.phones||[])[0];
+  return `<div class="card" data-prov="${esc(p.id)}" style="display:block"><div class="tx"><b>${esc(p.name)}</b><div class="sub">${esc(p.trade)}${(p.contact||[]).length?' · '+esc(p.contact.join(', ')):''}</div></div>${ph?`<div class="acts"><a class="btn" href="${telHref(ph)}" data-stop>${ICON.phone}Call</a><a class="btn" href="${smsHref(ph)}" data-stop>${ICON.text}Text</a></div>`:''}</div>`;
+}
+
+/* ---------- interactions ---------- */
+$('tabs').onclick=e=>{ const b=e.target.closest('.tab'); if(!b) return; TAB=b.dataset.t; try{ localStorage.setItem('house.tab',TAB); }catch(x){} render(); window.scrollTo({top:0}); };
+$('view').addEventListener('click',async e=>{
+  if(e.target.closest('[data-stop]')) return;
+  const ch=e.target.closest('[data-who]'); if(ch){ WHOF=ch.dataset.who; renderMonth(); return; }
+  const mo=e.target.closest('.mo'); if(mo){ YM_SEL=+mo.dataset.m; renderYear(); return; }
+  const ck=e.target.closest('.ck'); const row=e.target.closest('.row');
+  if(ck&&row){ e.stopPropagation(); const x=D.inst.find(i=>i.tid===row.dataset.tid&&i.ym===row.dataset.ym); if(x) toggleDone(x); return; }
+  if(row&&row.dataset.tid){ const x=D.inst.find(i=>i.tid===row.dataset.tid&&i.ym===row.dataset.ym); openTask(task(row.dataset.tid),x); return; }
+  if(row&&row.dataset.edit){ openTask(task(row.dataset.edit),null); return; }
+  const it=e.target.closest('[data-item]'); if(it){ openItem(D.items.find(i=>i.id===it.dataset.item)); return; }
+  const pv=e.target.closest('[data-prov]'); if(pv){ openProvider(prov(pv.dataset.prov)); return; }
+  const sg=e.target.closest('[data-sugg]'); if(sg){ openItem({name:sg.dataset.sugg}); return; }
+  if(e.target.closest('#addphoto')){ $('photo').click(); return; }
+  if(e.target.closest('#additem')){ openItem({}); return; }
+});
+$('fab').onclick=()=>{ if(TAB==='systems') openItem({}); else if(TAB==='providers') openProvider({}); else openTask(null,null); };
+
+async function toggleDone(x){
+  const was=x.done; x.done=!was; x.by=x.done?x.who:''; render();
+  try{
+    await setInst(x,{done:x.done,by:x.who});
+    if(x.done) toast('Done: '+task(x.tid).title,()=>toggleDone(x));
+    render();
+  }catch(e){ x.done=was; render(); toast('That didn’t save. Try again.'); }
+}
+
+/* ---------- sheets ---------- */
+function openSheet(html){ $('sheetbody').innerHTML=html; $('sheet').hidden=false; $('scrim').hidden=false; document.body.style.overflow='hidden'; }
+function closeSheet(){ $('sheet').hidden=true; $('scrim').hidden=true; document.body.style.overflow=''; }
+$('scrim').onclick=closeSheet;
+let TY=0; $('sheet').addEventListener('touchstart',e=>{ TY=e.touches[0].clientY; },{passive:true});
+$('sheet').addEventListener('touchend',e=>{ if($('sheet').scrollTop<=0&&e.changedTouches[0].clientY-TY>90) closeSheet(); },{passive:true});
+const segBtns=(name,val)=>`<div class="seg" data-seg="${name}">${['tom','allison','contractor'].map(w=>`<button type="button" data-v="${w}" aria-pressed="${val===w}">${w==='contractor'?ICON.wrench:`<span class="who ${w}" style="width:22px;height:22px;font-size:11px">${w==='allison'?'A':'T'}</span>`}${WHO[w]}</button>`).join('')}</div>`;
+function wireSeg(root,cb){ root.querySelectorAll('[data-seg]').forEach(s=>s.onclick=e=>{ const b=e.target.closest('button'); if(!b) return; s.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b))); cb&&cb(b.dataset.v); }); }
+const segVal=(root,name)=>{ const b=root.querySelector(`[data-seg="${name}"] [aria-pressed="true"]`); return b?b.dataset.v:''; };
+
+function openTask(t,x){
+  const isNew=!t; t=t||{title:'',cat:'Inside',months:[curM()],who:'tom',notes:''};
+  const who=x?x.who:t.who;
+  const provOpts=`<option value="">Choose a provider</option>`+D.providers.slice().sort((a,b)=>a.trade.localeCompare(b.trade)||a.name.localeCompare(b.name)).map(p=>`<option value="${esc(p.id)}"${t.provider===p.id?' selected':''}>${esc(p.trade)} · ${esc(p.name)}</option>`).join('');
+  const w=t.weather;
+  openSheet(`<h3>${isNew?'New task':esc(t.title)}</h3>
+    ${x?`<div class="note">${ICON.late}<span>${x.ym===D.ym?'Due by the end of '+ymLabel(x.ym):'Carried over from '+ymLabel(x.ym)}${x.done?' · done'+(x.by?' by '+esc(WHO[x.by]||x.by):''):''}${x.todo&&x.todo!=='gone'?' · on your to-do list':''}</span></div>`:''}
+    ${w?`<div class="note">${w.when==='warm'?ICON.sun:ICON.frost}<span>Waits for the weather: it shows up when Glenview’s forecast ${w.when==='warm'?'reaches '+w.high_f+'°':'drops to '+w.low_f+'°'}, between ${MON[w.window[0]-1]} and ${MON[w.window[1]-1]}. If that hasn’t happened, it shows up in ${t.months.map(m=>MON[m-1]).join(', ')}.</span></div>`:''}
+    <div class="f"><label for="s-title">Task</label><input id="s-title" maxlength="120" value="${esc(t.title)}" placeholder="Clean the gutters"></div>
+    <div class="f"><span class="lab">Who</span>${segBtns('who',who)}</div>
+    <div class="f" id="s-provwrap"${who==='contractor'||t.provider?'':' hidden'}><label for="s-prov">Provider</label><select id="s-prov">${provOpts}</select><div id="s-pcard"></div></div>
+    ${t.appt?`<div class="note">${ICON.todo}<span>Appointments always go on your to-do list too, whoever they’re for.</span></div>`:''}
+    <div class="f"><span class="lab">Months</span><div class="mos" id="s-mos">${MS.map((m,i)=>`<button type="button" data-m="${i+1}" aria-pressed="${t.months.includes(i+1)}">${m}</button>`).join('')}</div></div>
+    <div class="f"><label for="s-cat">Category</label><select id="s-cat">${CATS.map(c=>`<option${c===t.cat?' selected':''}>${c}</option>`).join('')}</select></div>
+    <div class="f"><label for="s-notes">Notes</label><textarea id="s-notes" maxlength="1000" placeholder="Filter size, supplies, how it’s done">${esc(t.notes||'')}</textarea></div>
+    ${x?`<button class="btn wide ${x.done?'':'pri'}" id="s-done" style="margin-top:16px">${x.done?'Mark not done':'Mark done'}</button>`:''}
+    <div class="foot">${isNew?'':`<button class="btn danger" id="s-del">Delete</button>`}${x&&!x.done?`<button class="btn" id="s-skip">Skip this time</button>`:''}<button class="btn pri" id="s-save">Save</button></div>`);
+  const S=$('sheetbody');
+  const showProv=()=>{ const p=prov($('s-prov').value); $('s-pcard').innerHTML=p?`<div class="pcard"><b>${esc(p.name)}</b><div class="sub">${esc(p.trade)}${(p.contact||[]).length?' · '+esc(p.contact.join(', ')):''}</div><div class="acts">${(p.phones||[])[0]?`<a class="btn" href="${telHref(p.phones[0])}">${ICON.phone}Call</a><a class="btn" href="${smsHref(p.phones[0])}">${ICON.text}Text</a>`:''}${isNew?'':`<button class="btn pri" id="s-book" type="button">${ICON.book}Book it</button>`}</div></div>`:''; const bk=$('s-book'); if(bk) bk.onclick=()=>bookIt(t,p); };
+  showProv(); $('s-prov').onchange=showProv;
+  wireSeg(S,v=>{ $('s-provwrap').hidden=v!=='contractor'&&!$('s-prov').value; });
+  $('s-mos').onclick=e=>{ const b=e.target.closest('button'); if(b) b.setAttribute('aria-pressed',String(b.getAttribute('aria-pressed')!=='true')); };
+  const save=async()=>{
+    const months=[...$('s-mos').querySelectorAll('[aria-pressed="true"]')].map(b=>+b.dataset.m), nw=segVal(S,'who');
+    const body={id:t.id,title:$('s-title').value.trim(),cat:$('s-cat').value,months,notes:$('s-notes').value,provider:$('s-prov').value||null};
+    if(!body.title){ $('s-title').focus(); return; }
+    if(!x) body.who=nw;
+    try{
+      const j=await api({op:'task',task:body}); D.tasks=j.tasks;
+      if(j.inst&&!D.inst.some(i=>i.tid===j.inst.tid&&i.ym===j.inst.ym)) D.inst.push(j.inst);
+      if(x&&nw!==x.who) await setInst(x,{who:nw});
+      closeSheet(); render();
+      if(isNew) toast(j.inst?'Added to '+ymLabel(D.ym):'Added for '+months.map(m=>MS[m-1]).join(', '));
+    }catch(e){ toast(e.message); }
+  };
+  $('s-save').onclick=save;
+  if($('s-done')) $('s-done').onclick=()=>{ closeSheet(); toggleDone(x); };
+  if($('s-skip')) $('s-skip').onclick=async()=>{ try{ await setInst(x,{skip:true}); closeSheet(); render(); toast('Skipped for '+ymLabel(x.ym),async()=>{ await setInst(x,{skip:false}); render(); }); }catch(e){ toast(e.message); } };
+  if($('s-del')) $('s-del').onclick=async()=>{
+    if(!confirmInline($('s-del'),'Delete for every month?')) return;
+    try{ const j=await api({op:'deltask',id:t.id}); D.tasks=j.tasks; D.inst=D.inst.filter(i=>!(i.tid===t.id&&!i.done)); closeSheet(); render(); toast('Deleted'); }catch(e){ toast(e.message); }
+  };
+}
+function confirmInline(btn,msg){ if(btn.dataset.armed){ return true; } btn.dataset.armed='1'; btn.textContent=msg; setTimeout(()=>{ if(btn.isConnected){ delete btn.dataset.armed; btn.textContent='Delete'; } },4000); return false; }
+
+async function bookIt(t,p){
+  try{ await api({op:'book',tid:t.id,provider:p.id}); toast('On your to-do list for today'); }
+  catch(e){ toast(e.message||'Couldn’t add it to your to-do list.'); }
+}
+
+function openItem(it){
+  const isNew=!it.id;
+  const pOpts=`<option value="">None</option>`+D.providers.slice().sort((a,b)=>a.trade.localeCompare(b.trade)).map(p=>`<option value="${esc(p.id)}"${it.provider===p.id?' selected':''}>${esc(p.trade)} · ${esc(p.name)}</option>`).join('');
+  const inp=(id,lab,ph)=>`<div class="f"><label for="i-${id}">${lab}</label><input id="i-${id}" maxlength="120" value="${esc(it[id]||'')}" placeholder="${ph||''}"></div>`;
+  openSheet(`<h3>${isNew?'Add to the house':esc(it.name)}</h3>
+    ${it.img?`<img src="/api/house?img=${esc(it.img)}" alt="" style="width:100%;max-height:220px;object-fit:cover;border-radius:14px">`:''}
+    ${it._read?`<div class="note">${ICON.camera}<span>Filled in from the label. Check it before saving.</span></div>`:''}
+    ${inp('name','Name','Furnace')}
+    <div class="two">${inp('brand','Brand','Carrier')}${inp('location','Where','Basement')}</div>
+    ${inp('model','Model')}${inp('serial','Serial')}
+    <div class="two">${inp('filter','Filter size','16x25x1')}${inp('installed','Installed','2019-04')}</div>
+    ${inp('warranty','Warranty until','2029-04')}
+    <div class="f"><label for="i-provider">Who services it</label><select id="i-provider">${pOpts}</select></div>
+    <div class="f"><label for="i-notes">Notes</label><textarea id="i-notes" maxlength="800">${esc(it.notes||'')}</textarea></div>
+    <div class="foot">${isNew?'':`<button class="btn danger" id="i-del">Delete</button>`}<button class="btn pri" id="i-save">Save</button></div>`);
+  $('i-save').onclick=async()=>{
+    const o={id:it.id,img:it.img||''}; for(const f of ['name','brand','location','model','serial','filter','installed','warranty','provider','notes']) o[f]=$('i-'+f).value.trim();
+    if(!o.name){ $('i-name').focus(); return; }
+    try{ const j=await api({op:'item',item:o}); D.items=j.items; closeSheet(); render(); }catch(e){ toast(e.message); }
+  };
+  if($('i-del')) $('i-del').onclick=async()=>{ if(!confirmInline($('i-del'),'Tap again to delete')) return; try{ const j=await api({op:'delitem',id:it.id}); D.items=j.items; closeSheet(); render(); }catch(e){ toast(e.message); } };
+}
+
+$('photo').onchange=async()=>{
+  const f=$('photo').files[0]; $('photo').value=''; if(!f) return;
+  toast('Reading the label…');
+  try{
+    const data=await shrink(f,1600,.82);
+    const up=await api({op:'img',data});
+    let fields={}; try{ const r=await api({op:'read',img:up.id}); fields=r.fields||{}; }catch(e){ toast('Couldn’t read it. Fill it in by hand.'); }
+    $('toast').hidden=true;
+    openItem(Object.assign({},fields,{img:up.id,_read:!!fields.name,name:fields.name||''}));
+  }catch(e){ toast(e.message||'That photo didn’t upload.'); }
+};
+function shrink(file,max,q){ return new Promise((res,rej)=>{ const img=new Image(), u=URL.createObjectURL(file); img.onload=()=>{ const s=Math.min(1,max/Math.max(img.width,img.height)), c=document.createElement('canvas'); c.width=Math.round(img.width*s); c.height=Math.round(img.height*s); c.getContext('2d').drawImage(img,0,0,c.width,c.height); URL.revokeObjectURL(u); res(c.toDataURL('image/jpeg',q)); }; img.onerror=()=>{ URL.revokeObjectURL(u); rej(new Error('Couldn’t open that photo.')); }; img.src=u; }); }
+
+function openProvider(p){
+  const isNew=!p.id;
+  const v=k=>esc(Array.isArray(p[k])?p[k].join(', '):(p[k]||''));
+  openSheet(`<h3>${isNew?'New provider':esc(p.name)}</h3>
+    <div class="f"><label for="p-name">Company or name</label><input id="p-name" maxlength="80" value="${v('name')}"></div>
+    <div class="two"><div class="f"><label for="p-trade">Trade</label><input id="p-trade" maxlength="60" value="${v('trade')}" placeholder="Plumbing"></div><div class="f"><label for="p-group">Group</label><select id="p-group">${['Critical','Handymen','Other','Professional'].map(g=>`<option${g===(p.group||'Other')?' selected':''}>${g}</option>`).join('')}</select></div></div>
+    <div class="f"><label for="p-contact">Contact people</label><input id="p-contact" value="${v('contact')}" placeholder="Separate with commas"></div>
+    <div class="f"><label for="p-phones">Phone</label><input id="p-phones" inputmode="tel" value="${v('phones')}" placeholder="847.555.1234"></div>
+    <div class="f"><label for="p-emails">Email</label><input id="p-emails" inputmode="email" value="${v('emails')}"></div>
+    <div class="f"><label for="p-notes">Notes</label><textarea id="p-notes" maxlength="600">${esc(p.notes||'')}</textarea></div>
+    <div class="foot">${isNew?'':`<button class="btn danger" id="p-del">Delete</button>`}<button class="btn pri" id="p-save">Save</button></div>`);
+  $('p-save').onclick=async()=>{
+    const o={id:p.id}; for(const f of ['name','trade','group','contact','phones','emails','notes']) o[f]=$('p-'+f).value;
+    try{ const j=await api({op:'provider',provider:o}); D.providers=j.providers; closeSheet(); render(); }catch(e){ toast(e.message); }
+  };
+  if($('p-del')) $('p-del').onclick=async()=>{ if(!confirmInline($('p-del'),'Tap again to delete')) return; try{ const j=await api({op:'delprovider',id:p.id}); D.providers=j.providers; closeSheet(); render(); }catch(e){ toast(e.message); } };
+}
+
+let TT=0;
+function toast(msg,undo){ const el=$('toast'); el.querySelector('span').textContent=msg; const b=el.querySelector('button'); b.hidden=!undo; b.onclick=()=>{ el.hidden=true; if(undo) undo(); }; el.hidden=false; clearTimeout(TT); TT=setTimeout(()=>{ el.hidden=true; },5000); }
+
+document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') load(); });
+load();
+</script>
+</body>
+</html>

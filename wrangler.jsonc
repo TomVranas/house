@@ -1,0 +1,13 @@
+{
+  // House app: Worker + static page. Bindings and the daily run live here so a git deploy sets them up.
+  "name": "house",
+  "main": "src/worker.js",
+  "compatibility_date": "2025-11-01",
+  "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": ["/api/*"] },
+  "kv_namespaces": [{ "binding": "HOUSE", "id": "KV_NAMESPACE_ID" }],
+  // 11:23 UTC = 5:23 am Chicago (6:23 in summer): new month's to-dos are there before the day starts.
+  "triggers": { "crons": ["23 11 * * *"] },
+  "vars": { "TODO_ORIGIN": "https://me.tomvranas.com" },
+  // Secrets (Worker → Settings → Variables and Secrets): TODO_CID, TODO_CS (the "House app" Access service token), ANTHROPIC_API_KEY.
+  "observability": { "enabled": true }
+}
