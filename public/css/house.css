@@ -46,7 +46,12 @@ svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6;stro
 .band{padding-top:env(safe-area-inset-top);height:calc(72px + env(safe-area-inset-top))}
 .plate{position:relative;margin:-24px auto 0;width:min(100%,360px);background:var(--paper);border:2px solid var(--rule);outline:1px solid var(--rule);outline-offset:-7px;text-align:center;padding:18px 16px 14px}
 .plate .k{font-family:var(--cap);font-size:11px;letter-spacing:.32em;text-transform:uppercase;color:var(--soft)}
-h1{font-family:var(--cap);font-weight:600;text-transform:uppercase;letter-spacing:.2em;font-size:clamp(28px,8.4vw,38px);line-height:1.05;margin:8px 0 0 .2em}
+h1{font-family:var(--cap);font-weight:600;text-transform:uppercase;letter-spacing:.16em;font-size:clamp(22px,7vw,36px);line-height:1.05;margin:8px 0 0 .16em;white-space:nowrap}
+.mnav{display:flex;align-items:center;justify-content:center;gap:6px}
+.mnav button{flex:none;width:40px;height:44px;border:0;background:none;color:var(--ink);font-size:30px;line-height:1;cursor:pointer;padding:0 0 4px;font-family:var(--cap)}
+.mnav button[hidden]{display:block!important;visibility:hidden}
+.mnav h1{min-width:0}
+.plan{font-size:13px;color:var(--soft);margin-top:16px;display:flex;gap:6px;align-items:flex-start}
 .plate .orn{width:150px;margin:10px auto 2px;color:var(--rule)}
 .plate .s{font-family:var(--cap);font-size:12px;letter-spacing:.3em;text-transform:uppercase;font-weight:600;margin-left:.3em}
 

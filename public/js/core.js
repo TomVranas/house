@@ -36,6 +36,7 @@ const tIcon=t=>TRADE_ICON[t]||TRADE_ICON.Other;
 const TRADES=Object.keys(TRADE_ICON).slice(0,-4).sort().concat(['Accounting','Insurance','Legal','Other']);
 const whoBadge=w=>w==='contractor'?`<span class="who contractor" title="Contractor">${ICON.wrench}</span>`:!w?`<span class="who none" title="Not assigned"></span>`:`<span class="who ${w}" title="${WHO[w]||''}">${w==='allison'?'A':'T'}</span>`;
 
+let VYM=''; // the month being looked at on the front page ('' = this month)
 let D={tasks:[],providers:[],items:[],inst:[],ym:''}, TAB='month', WHOF='all', YM_SEL=0, WX=null, QUERY='', TRADEF='';
 
 const task=id=>D.tasks.find(t=>t.id===id);

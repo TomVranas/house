@@ -4,10 +4,10 @@
 const PAGES={'/':'month','/settings':'settings','/year':'year','/systems':'systems','/providers':'providers'};
 const PATH_OF=Object.fromEntries(Object.entries(PAGES).map(([p,t])=>[t,p]));
 const PARENT={settings:'month',year:'settings',systems:'settings',providers:'settings'};
-function pageFromPath(){ return PAGES[location.pathname.replace(/\/+$/,'')||'/']||'month'; }
+function pageFromPath(){ const p=location.pathname.replace(/\/+$/,'')||'/', m=/^\/(\d{4}-\d{2})$/.exec(p); VYM=m?m[1]:''; return m?'month':PAGES[p]||'month'; }
 function go(tab,replace){
-  if(TAB===tab&&!replace) return;
-  const from=TAB; TAB=tab; const url=PATH_OF[tab]||'/';
+  if(TAB===tab&&!replace&&tab!=='month') return;
+  const from=TAB; TAB=tab; if(tab!=='month') VYM=''; const url=tab==='month'&&VYM&&VYM!==D.ym?'/'+VYM:PATH_OF[tab]||'/';
   if(replace) history.replaceState({app:1,tab,from:(history.state||{}).from},'',url); else history.pushState({app:1,tab,from},'',url);
   render(); window.scrollTo({top:0});
 }
@@ -33,5 +33,5 @@ $('cover').onkeydown=e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); 
 $('coverbtn').onclick=()=>{ if(TAB!=='month') go('month'); showCover(); };
 
 TAB=pageFromPath(); history.replaceState({app:1,tab:TAB},'',location.pathname+location.search);
-if(TAB==='month') COVT=setTimeout(openCover,1800); else { $('cover').hidden=true; $('cover').classList.add('open'); }
+if(TAB==='month'&&!VYM) COVT=setTimeout(openCover,1800); else { $('cover').hidden=true; $('cover').classList.add('open'); }
 load();

@@ -173,6 +173,17 @@ await p.setViewportSize({ width: 320, height: 568 }); await p.evaluate(() => ope
 await p.evaluate(() => closeSheet()); await p.click('.row .pick'); await shot('9-pick-320'); const popFits = await p.evaluate(() => { const b = document.getElementById('whopop').getBoundingClientRect(); return b.left >= 0 && b.right <= innerWidth; }); ok('the quick picker fits a 320px phone', popFits); await p.evaluate(() => closePick());
 const sheetOk = await p.evaluate(() => { const s = document.getElementById('sheet'); return s.scrollWidth <= s.clientWidth; });
 ok('the task card fits a 320px phone', sheetOk);
+// Month arrows: next shows the plan (assignable), back past this month shows what was done, each at its own address.
+await p.setViewportSize({ width: 390, height: 844 }); await p.goto('http://house.test/'); await p.click('#cover'); await p.waitForSelector('.row'); await p.waitForTimeout(400);
+await p.click('#mnext'); await p.waitForTimeout(300); await shot('10-next-month');
+const nextYm = await p.evaluate(() => location.pathname.slice(1));
+ok('› goes to next month at its own address, showing the plan', /^\d{4}-\d{2}$/.test(nextYm) && await p.evaluate(() => /plan for/i.test(document.querySelector('.plan').textContent) && document.querySelectorAll('.row .pick[data-pickt]').length > 3 && document.getElementById('sum').hidden));
+await p.click('#mprev'); await p.waitForTimeout(300);
+ok('‹ comes back to this month at /', await p.evaluate(() => location.pathname === '/' && document.querySelectorAll('.row .ck').length > 0 && !document.getElementById('sum').hidden));
+await p.click('#mprev'); await p.waitForTimeout(800); await shot('10-last-month');
+ok('‹ again shows last month as it was', await p.evaluate(() => /done in/i.test(document.querySelector('.plan').textContent) && [...document.querySelectorAll('.row')].some((r) => r.textContent.includes('Polish') || r.textContent.length > 0)));
+await p.goBack(); await p.waitForTimeout(300);
+ok('the browser Back steps back through the months', await p.evaluate(() => location.pathname === '/'));
 // Opening a page address directly: no cover, straight to that page.
 await p.setViewportSize({ width: 390, height: 844 }); await p.goto('http://house.test/providers'); await p.waitForSelector('.pc'); await p.waitForTimeout(300);
 ok('opening /providers directly shows Providers without the cover', await p.evaluate(() => document.getElementById('cover').hidden && document.getElementById('mname').textContent === 'Providers'));

@@ -208,6 +208,12 @@ async function readContact(env, b64) {
 // ---- /api/house ----
 export async function apiGet(request, env) {
   const img = new URL(request.url).searchParams.get('img');
+  // ?ym=YYYY-MM: an earlier month's jobs as they were (for paging back through months). Nothing is created or synced.
+  const ymq = new URL(request.url).searchParams.get('ym');
+  if (ymq) {
+    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(ymq)) return J({ error: 'bad month' }, 400);
+    return J({ ym: ymq, inst: Object.values(await getJ(env, 'm:' + ymq, {})) });
+  }
   if (img) {
     if (!/^[a-f0-9]{10}$/.test(img)) return J({ error: 'bad id' }, 400);
     const v = await env.HOUSE.get('img:' + img, { type: 'arrayBuffer' });

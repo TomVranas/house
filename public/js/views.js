@@ -4,9 +4,12 @@
 const TITLES={settings:'Settings',year:'The year',systems:'Systems',providers:'Providers'};
 function render(){
   // The plate names the page: the month on the front page, otherwise the page's own title.
-  $('mname').textContent=TAB==='month'?(D.ym?ymLabel(D.ym):'House'):TITLES[TAB];
+  const vy=VYM||D.ym; $('mname').textContent=TAB==='month'?(vy?ymLabel(vy):'House'):TITLES[TAB];
+  if(D.ym) $('kick').textContent='Glenview · '+(TAB==='month'?vy:D.ym).slice(0,4);
+  const lo=D.ym?ymShift(D.ym,-12):'', hi=D.ym?ymShift(D.ym,12):'';
+  $('mprev').hidden=TAB!=='month'||!D.ym||vy<=lo; $('mnext').hidden=TAB!=='month'||!D.ym||vy>=hi;
   document.title=TAB==='month'?'House':TITLES[TAB]+' · House';
-  $('sum').hidden=TAB!=='month'; renderRing();
+  $('sum').hidden=TAB!=='month'||(VYM&&VYM!==D.ym); renderRing();
   $('fab').innerHTML=ICON.plus; $('fab').hidden=TAB==='settings';
   if(TAB==='month') renderMonth(); else if(TAB==='settings') renderSettings(); else if(TAB==='year') renderYear(); else if(TAB==='systems') renderSystems(); else renderProviders();
 }
