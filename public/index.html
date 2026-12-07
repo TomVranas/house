@@ -119,7 +119,7 @@ h2 .ci{width:18px;height:18px}
 .meta .cold{color:var(--cold);font-weight:700}
 .who{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-family:var(--cap);font-size:13px;font-weight:600;border:1.5px solid var(--rule);color:var(--ink);background:var(--card);padding-top:2px}
 .who.tom{background:var(--act);color:var(--act-ink)}
-.who.allison{background:var(--paper) var(--lattice) center/22px 22px;color:var(--ink);text-shadow:0 0 3px var(--paper),0 0 3px var(--paper)}
+.who.allison{background:var(--paper);color:var(--ink);border-color:var(--ink)} /* Tom's colours, inverted */
 .who.contractor{padding-top:0}
 .who.contractor svg{width:15px;height:15px}
 .who.none{border-style:dashed;border-color:var(--soft);background:none}
@@ -130,6 +130,16 @@ h2 .ci{width:18px;height:18px}
 #whopop button span{font-family:var(--cap);font-size:10px;letter-spacing:.06em;text-transform:uppercase;font-weight:600}
 #whopop button .who{width:36px;height:36px}
 #whopop button[aria-checked="true"] .who{box-shadow:0 0 0 2px var(--paper),0 0 0 4px var(--rule)}
+.pgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
+.pc{background:var(--card);border:1.5px solid var(--rule);padding:10px 10px 8px;cursor:pointer;display:flex;flex-direction:column;min-width:0}
+.pc .ptr{display:flex;align-items:center;gap:7px;margin-bottom:8px;font-family:var(--cap);font-size:10px;letter-spacing:.12em;text-transform:uppercase;font-weight:600;color:var(--soft);line-height:1.2}
+.pc .pt{flex:none;width:28px;height:28px;border:1.5px solid var(--rule);border-radius:50%;display:grid;place-items:center;color:var(--ink)}
+.pc .pt svg{width:17px;height:17px}
+.pc b{font-weight:700;font-size:15px;line-height:1.2;overflow-wrap:anywhere}
+.pc .sub{font-size:12px;color:var(--soft);margin-top:2px;min-height:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pc .ibs{display:flex;gap:4px;margin-top:auto;padding-top:8px}
+.ib{width:38px;height:38px;border:1.5px solid var(--rule);display:grid;place-items:center;color:var(--ink);background:var(--paper)}
+.ib svg{width:17px;height:17px}
 .shotbox{border:1.5px dashed var(--rule);padding:10px;margin-bottom:4px}
 .shotbox .note{margin-top:8px}
 .alert{margin-top:18px;border:2px solid var(--late);background:var(--card);padding:10px 12px 8px}
@@ -146,11 +156,13 @@ details.donebox summary::-webkit-details-marker{display:none}
 .empty small{display:block;font-family:var(--body);letter-spacing:0;text-transform:none;font-size:13px;margin-top:8px}
 
 /* year: one card per month, like divider tabs */
-.yr{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:16px}
-.mo{background:var(--card);border:1.5px solid var(--rule);padding:10px 8px 9px;cursor:pointer;text-align:center;color:var(--ink)}
+.yhead{position:sticky;top:0;z-index:5;background:var(--paper);margin:0 -16px;padding:env(safe-area-inset-top) 16px 12px;border-bottom:1px solid var(--rule)}
+.yhead h2{margin-top:14px}
+.yr{display:grid;grid-template-columns:repeat(6,1fr);gap:5px;margin-top:8px}
+.mo{background:var(--card);border:1.5px solid var(--rule);padding:9px 0 7px;cursor:pointer;text-align:center;color:var(--ink)}
 .mo[aria-pressed="true"]{background:var(--act);color:var(--act-ink)}
 .mo.now{outline:1px solid var(--rule);outline-offset:3px}
-.mo b{font-family:var(--cap);font-size:16px;letter-spacing:.2em;font-weight:600;display:block;text-transform:uppercase;margin-left:.2em}
+.mo b{font-family:var(--cap);font-size:13px;letter-spacing:.12em;font-weight:600;display:block;text-transform:uppercase;margin-left:.12em}
 .mo span{font-size:11px;opacity:.7}
 .bars{display:flex;gap:2px;margin-top:6px;height:3px}
 .bars i{display:block;height:3px;background:currentColor;opacity:.5}
@@ -263,9 +275,13 @@ const ICON={
   plus:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
   camera:P+'<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>',
   pen:P+'<path d="M4 20h4L19 9l-4-4L4 16z"/></svg>',
+  mail:P+'<rect x="3" y="5" width="18" height="14" rx="1.5"/><path d="m4 7 8 6 8-6"/></svg>',
   late:P+'<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>',
   box:P+'<path d="M3 7l9-4 9 4v10l-9 4-9-4z"/><path d="M3 7l9 4 9-4M12 11v10"/></svg>'
 };
+const TRADE_ICON={"Appliances": "<svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><rect x=\"6\" y=\"3\" width=\"12\" height=\"18\" rx=\"1.5\"/><path d=\"M6 9h12M9 6v1.5M9 12v3\"/></svg>", "Cabinets & carpentry": "<svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><rect x=\"4\" y=\"4\" width=\"16\" height=\"16\" rx=\"1\"/><path d=\"M12 4v16M4 12h16M9.5 8v1.5M14.5 8v1.5M9.5 15v1.5M14.5 15v1.5\"/></svg>", "Chimney & fireplace": "<svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M12 21c-3.5 0-6-2.4-6-5.6 0-2.6 1.6-4.3 3-5.9.3 1.6 1.2 2.6 2.2 2.9C10.8 9.6 12 6 14.5 3c.3 3 3.5 5.3 3.5 9.6 0 4.6-2.5 8.4-6 8.4z\"/><path d=\"M12 21c-1.5 0-2.6-1.1-2.6-2.6 0-1.6 1.3-2.4 2.1-3.6.6 1 1.6 1.4 2 2.6.4 1.8-.3 3.6-1.5 3.6z\"/></svg>", "Electrical": "<svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M13 2 5 13.5h6L10 22l8-11.5h-6z\"/></svg>", "Flooring": "<svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M3 8h18M3 13h18M3 18h18M8 8v5M15 13v5M12 3v5M18 3v5M6 18v3\"/><rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"1\"/></svg>", "Garage doors": "<svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M3 10 12 4l9 6v10H3z\"/><path d=\"M6.5 20v-8h11v8M6.5 14.5h11M6.5 17h11\"/></svg>", "Handyman": "<svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M14 6.5 17.5 3l3.5 3.5L17.5 10\"/><path d=\"M15.8 8.2 5 19a1.4 1.4 0 0 1-2-2L13.8 6.2\"/></svg>", "Hauling": "<svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M2 6h11v10H2zM13 9h4l4 4v3h-8\"/><circle cx=\"6\" cy=\"17.5\" r=\"1.8\"/><circle cx=\"17\" cy=\"17.5\" r=\"1.8\"/></svg>", "Heating & cooling": "<svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M10 14.5V5a2 2 0 1 1 4 0v9.5a4 4 0 1 1-4 0z\"/><path d=\"M12 9v7\"/><path d=\"M18 5h3M18 9h2\"/></svg>", "Irrigation": "<svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M12 21v-6\"/><path d=\"M8 21h8\"/><path d=\"M12 13a2 2 0 1 0 0-4 2 2 0 0 0 0 4z\"/><path d=\"M5 9c1-3 4-5 7-5s6 2 7 5\"/><path d=\"M4 13h.01M7 6h.01M20 13h.01M17 6h.01\"/></svg>", "Landscaping": "<svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M5 19c0-8 5-14 15-15-1 10-7 15-15 15z\"/><path d=\"M5 19 13 11\"/></svg>", "Masonry & paving": "<svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><rect x=\"3\" y=\"5\" width=\"18\" height=\"14\" rx=\"1\"/><path d=\"M3 9.7h18M3 14.3h18M9 5v4.7M15 5v4.7M6 9.7v4.6M12 9.7v4.6M18 9.7v4.6M9 14.3V19M15 14.3V19\"/></svg>", "Outdoor lighting": "<svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M9 17h6M10 20.5h4\"/><path d=\"M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.3 1 2.1h5c0-.8.4-1.6 1-2.1A6 6 0 0 0 12 3z\"/></svg>", "Painting & wallpaper": "<svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><rect x=\"3\" y=\"3\" width=\"15\" height=\"6\" rx=\"1\"/><path d=\"M18 6h3v5h-9v3\"/><rect x=\"10.5\" y=\"14\" width=\"3\" height=\"7\" rx=\"1\"/></svg>", "Pest control": "<svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><ellipse cx=\"12\" cy=\"14\" rx=\"4.5\" ry=\"6\"/><path d=\"M12 8V5M9.5 4.5 12 6l2.5-1.5M7.5 12H3M21 12h-4.5M7.8 16.5 4 19M16.2 16.5 20 19M7.8 9.8 4.5 7.5M16.2 9.8l3.3-2.3M12 9v11\"/></svg>", "Plumbing": "<svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M12 3c3 4.2 6 7.6 6 11a6 6 0 0 1-12 0c0-3.4 3-6.8 6-11z\"/><path d=\"M9.5 15a2.5 2.5 0 0 0 2.5 2.5\"/></svg>", "Roofing & gutters": "<svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M2 12 12 4l10 8\"/><path d=\"M5 10v10h14V10\"/><path d=\"M2 12h3M19 12h3\"/></svg>", "Security": "<svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M12 3 4.5 6v6c0 4.4 3.2 8 7.5 9 4.3-1 7.5-4.6 7.5-9V6z\"/><path d=\"m9 12 2 2 4-4\"/></svg>", "Windows": "<svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><rect x=\"5\" y=\"3\" width=\"14\" height=\"18\" rx=\"1\"/><path d=\"M12 3v18M5 12h14\"/></svg>", "Accounting": "<svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><rect x=\"5\" y=\"3\" width=\"14\" height=\"18\" rx=\"1.5\"/><path d=\"M8 7h8v3H8zM8.5 14h.01M12 14h.01M15.5 14h.01M8.5 17.5h.01M12 17.5h.01M15.5 17.5h.01\"/></svg>", "Insurance": "<svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M3 12a9 9 0 0 1 18 0z\"/><path d=\"M12 12v6.5a2 2 0 0 1-4 0\"/><path d=\"M12 3v0\"/></svg>", "Legal": "<svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M12 3v18M7 21h10M5 7h14M5 7l-3 7a3 3 0 0 0 6 0zM19 7l-3 7a3 3 0 0 0 6 0z\"/></svg>", "Other": "<svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><circle cx=\"6\" cy=\"12\" r=\"1.3\"/><circle cx=\"12\" cy=\"12\" r=\"1.3\"/><circle cx=\"18\" cy=\"12\" r=\"1.3\"/></svg>"};
+const tIcon=t=>TRADE_ICON[t]||TRADE_ICON.Other;
+const TRADES=Object.keys(TRADE_ICON).slice(0,-4).sort().concat(['Accounting','Insurance','Legal','Other']);
 const whoBadge=w=>w==='contractor'?`<span class="who contractor" title="Contractor">${ICON.wrench}</span>`:!w?`<span class="who none" title="Not assigned"></span>`:`<span class="who ${w}" title="${WHO[w]||''}">${w==='allison'?'A':'T'}</span>`;
 
 let D={tasks:[],providers:[],items:[],inst:[],ym:''}, TAB='month', WHOF='all', YM_SEL=0, WX=null, QUERY='';
@@ -363,9 +379,10 @@ function renderMonth(){
 function renderYear(){
   const m0=YM_SEL||curM();
   const per=m=>D.tasks.filter(t=>t.months.includes(m));
-  let h=backbar('The year')+`<div class="yr">${MON.map((n,i)=>{ const L=per(i+1), by=CATS.map(c=>L.filter(t=>t.cat===c).length); return `<button class="mo${i+1===curM()?' now':''}" data-m="${i+1}" aria-pressed="${i+1===m0}"><b>${n.slice(0,3)}</b><span>${L.length} tasks</span><div class="bars">${by.map(k=>k?`<i style="flex:${k}"></i>`:'').join('')}</div></button>`; }).join('')}</div>`;
+  // The months stay put at the top (two rows of six); only the jobs below scroll.
+  let h=`<div class="yhead">${backbar('The year')}<div class="yr">${MON.map((n,i)=>`<button class="mo${i+1===curM()?' now':''}" data-m="${i+1}" aria-pressed="${i+1===m0}"><b>${n.slice(0,3)}</b></button>`).join('')}</div></div>`;
   const L=per(m0);
-  h+=`<h2>${MON[m0-1]}<small>${L.length} tasks</small></h2>`;
+  h+=`<h2>${MON[m0-1]}</h2>`;
   for(const c of CATS){
     const T=L.filter(t=>t.cat===c).sort((a,b)=>a.title.localeCompare(b.title)); if(!T.length) continue;
     h+=`<h2 style="font-size:18px;margin-top:14px">${ICON[c].replace('class="i"','class="i ci"')}${c}</h2><div class="list">${T.map(t=>{ const p=t.provider?prov(t.provider):null, often=t.months.length===12?'Every month':t.months.length>1?t.months.map(m=>MS[m-1]).join(' · '):'Once a year'; return `<div class="row" data-edit="${esc(t.id)}"><div class="tx"><div class="tt">${esc(t.title)}</div><div class="meta"><span>${esc(often)}</span>${t.weather?`<span class="cold">${t.weather.when==='warm'?ICON.sun:ICON.frost}Weather</span>`:''}${t.who==='contractor'&&p?`<span>${esc(p.name)}</span>`:''}</div></div><button class="pick" type="button" data-pickt="${esc(t.id)}" aria-label="Assigned: ${esc(WHO[t.who]||'nobody')}. Change">${whoBadge(t.who)}</button></div>`; }).join('')}</div>`;
@@ -383,19 +400,20 @@ function renderSystems(){
 }
 function renderProviders(){
   const q=QUERY.toLowerCase();
-  const L=D.providers.filter(p=>!q||[p.name,p.trade].concat(p.contact||[]).join(' ').toLowerCase().includes(q));
-  let h=backbar('Providers')+`<input class="search" id="pq" type="search" placeholder="Search providers or trades" value="${esc(QUERY)}">`;
-  for(const g of ['Critical','Handymen','Other','Professional']){
-    const G=L.filter(p=>p.group===g).sort((a,b)=>a.trade.localeCompare(b.trade)||a.name.localeCompare(b.name)); if(!G.length) continue;
-    h+=`<h2>${g==='Critical'?'Critical':g==='Handymen'?'Handymen & painters':g==='Professional'?'Professional':'Other trades'}<small>${G.length}</small></h2><div class="cards" style="margin-top:6px">${G.map(provCard).join('')}</div>`;
-  }
+  const L=D.providers.filter(p=>!q||[p.name,p.trade,p.notes].concat(p.contact||[]).join(' ').toLowerCase().includes(q));
+  let h=backbar('Providers')+`<input class="search" id="pq" type="search" placeholder="Search names, trades or people" value="${esc(QUERY)}">`;
+  // One grid, two across, in trade order; each card carries its trade, so single-provider trades don't leave gaps.
+  const order=(D.trades&&D.trades.length?D.trades:TRADES), rank=t=>{ const i=order.indexOf(t); return i<0?999:i; };
+  const G=L.slice().sort((a,b)=>rank(a.trade||'Other')-rank(b.trade||'Other')||a.name.localeCompare(b.name));
+  if(G.length) h+=`<div class="pgrid" style="margin-top:14px">${G.map(provCard).join('')}</div>`;
   if(!L.length) h+='<div class="empty">No match.</div>';
   $('view').innerHTML=h;
   const pq=$('pq'); pq.oninput=()=>{ QUERY=pq.value; const pos=pq.selectionStart; renderProviders(); const n=$('pq'); n.focus(); try{ n.setSelectionRange(pos,pos); }catch(e){} };
 }
 function provCard(p){
-  const ph=(p.phones||[])[0];
-  return `<div class="card" data-prov="${esc(p.id)}" style="display:block"><div class="tx"><b>${esc(p.name)}</b><div class="sub">${esc(p.trade)}${(p.contact||[]).length?' · '+esc(p.contact.join(', ')):''}</div></div>${ph?`<div class="acts"><a class="btn" href="${telHref(ph)}" data-stop>${ICON.phone}Call</a><a class="btn" href="${smsHref(ph)}" data-stop>${ICON.text}Text</a></div>`:''}</div>`;
+  const ph=(p.phones||[])[0], em=(p.emails||[])[0], spec=/^Specialty: ([^.]+)/.exec(p.notes||''), who=(p.contact||[]).join(', ');
+  const acts=[ph&&`<a class="ib" href="${telHref(ph)}" data-stop aria-label="Call ${esc(p.name)}" title="Call">${ICON.phone}</a>`, ph&&`<a class="ib" href="${smsHref(ph)}" data-stop aria-label="Text ${esc(p.name)}" title="Text">${ICON.text}</a>`, em&&`<a class="ib" href="mailto:${esc(em)}" data-stop aria-label="Email ${esc(p.name)}" title="Email">${ICON.mail}</a>`].filter(Boolean).join('');
+  return `<div class="pc" data-prov="${esc(p.id)}"><div class="ptr"><span class="pt">${tIcon(p.trade)}</span><span>${esc(p.trade||'Other')}</span></div><b>${esc(p.name)}</b><div class="sub">${esc([spec&&spec[1],who].filter(Boolean).join(' · '))}</div>${acts?`<div class="ibs">${acts}</div>`:''}</div>`;
 }
 
 /* ---------- interactions ---------- */
@@ -403,7 +421,7 @@ if($('tabs')) $('tabs').onclick=e=>{ const b=e.target.closest('.tab'); if(!b) re
 $('view').addEventListener('click',async e=>{
   if(e.target.closest('[data-stop]')) return;
   const ch=e.target.closest('[data-who]'); if(ch){ WHOF=ch.dataset.who; renderMonth(); return; }
-  const mo=e.target.closest('.mo'); if(mo){ YM_SEL=+mo.dataset.m; renderYear(); return; }
+  const mo=e.target.closest('.mo'); if(mo){ YM_SEL=+mo.dataset.m; const y=window.scrollY, top=$('view').getBoundingClientRect().top+y; renderYear(); if(y>top) window.scrollTo({top}); return; }
   const pk=e.target.closest('.pick'); if(pk){ e.stopPropagation(); openPick(pk); return; }
   const ck=e.target.closest('.ck'); const row=e.target.closest('.row');
   if(ck&&row){ e.stopPropagation(); const x=D.inst.find(i=>i.tid===row.dataset.tid&&i.ym===row.dataset.ym); if(x) toggleDone(x); return; }
@@ -463,7 +481,7 @@ const segVal=(root,name)=>{ const b=root.querySelector(`[data-seg="${name}"] [ar
 function openTask(t,x){
   const isNew=!t; t=t||{title:'',cat:'Inside',months:[curM()],who:'',notes:''};
   const who=x?x.who:t.who;
-  const provOpts=`<option value="">Choose a provider</option><option value="__new">+ New provider…</option>`+D.providers.slice().sort((a,b)=>a.trade.localeCompare(b.trade)||a.name.localeCompare(b.name)).map(p=>`<option value="${esc(p.id)}"${t.provider===p.id?' selected':''}>${esc(p.trade)} · ${esc(p.name)}</option>`).join('');
+  const provOpts=`<option value="">Choose a provider</option><option value="__new">+ New provider…</option>`+[...new Set(D.providers.map(p=>p.trade))].sort().map(tr=>`<optgroup label="${esc(tr)}">${D.providers.filter(p=>p.trade===tr).sort((a,b)=>a.name.localeCompare(b.name)).map(p=>`<option value="${esc(p.id)}"${t.provider===p.id?' selected':''}>${esc(p.name)}</option>`).join('')}</optgroup>`).join('');
   const w=t.weather;
   openSheet(`<h3>${isNew?'New task':esc(t.title)}</h3>
     ${x?`<div class="note">${ICON.late}<span>${x.ym===D.ym?'Due by the end of '+ymLabel(x.ym):'Carried over from '+ymLabel(x.ym)}${x.done?' · done'+(x.by?' by '+esc(WHO[x.by]||x.by):''):''}${x.todo&&x.todo!=='gone'?' · on your to-do list':''}</span></div>`:''}
@@ -482,7 +500,7 @@ function openTask(t,x){
   $('s-prov').onchange=()=>{ if($('s-prov').value!=='__new') return showProv();
     // New contractor for this job: open the provider form (paste a screenshot there); come back with them picked.
     const keep={title:$('s-title').value,who:segVal(S,'who'),months:[...$('s-mos').querySelectorAll('[aria-pressed="true"]')].map(b=>+b.dataset.m),cat:$('s-cat').value,notes:$('s-notes').value};
-    openProvider({group:'Other'},async np=>{ if(!np) return; if(!isNew){ try{ const j=await api({op:'task',task:{id:t.id,provider:np.id}}); D.tasks=j.tasks; }catch(e){} }
+    openProvider({trade:'Other'},async np=>{ if(!np) return; if(!isNew){ try{ const j=await api({op:'task',task:{id:t.id,provider:np.id}}); D.tasks=j.tasks; }catch(e){} }
       openTask(Object.assign({},t,keep,{provider:np.id}),x?D.inst.find(i=>i.tid===x.tid&&i.ym===x.ym):null); toast(np.name+' added'); }); };
   wireSeg(S,v=>{ $('s-provwrap').hidden=v!=='contractor'&&!$('s-prov').value; });
   $('s-mos').onclick=e=>{ const b=e.target.closest('button'); if(b) b.setAttribute('aria-pressed',String(b.getAttribute('aria-pressed')!=='true')); };
@@ -561,7 +579,7 @@ async function readShot(file){
   note.innerHTML=`${ICON.pen}<span>Reading the screenshot…</span>`;
   try{
     const data=await shrink(file,1600,.85), j=await api({op:'readcontact',data}), f=j.fields||{};
-    const put=(id,v)=>{ const el=$(id); if(el&&v&&(Array.isArray(v)?v.length:true)) el.value=Array.isArray(v)?v.join(', '):v; };
+    const put=(id,v)=>{ const el=$(id); if(el&&v&&(Array.isArray(v)?v.length:true)) el.value=Array.isArray(v)?v.join(', '):v; }; // the trade comes back as one of the list
     put('p-name',f.name); put('p-trade',f.trade); put('p-contact',f.contact); put('p-phones',f.phones); put('p-emails',f.emails); put('p-notes',f.notes);
     note.innerHTML=`${ICON.pen}<span>${f.name||f.phones&&f.phones.length?'Filled in from the screenshot. Check it, then Save.':'Nothing readable in that one. Try another, or type it in.'}</span>`;
   }catch(e){ note.innerHTML=`${ICON.pen}<span>${esc(e.message||'Couldn’t read that screenshot.')}</span>`; }
@@ -574,14 +592,14 @@ function openProvider(p,onSaved){
   openSheet(`<h3>${isNew?'New provider':esc(p.name)}</h3>
     ${isNew?`<div class="shotbox" id="p-shot"><div class="addrow" style="margin-top:0"><button class="btn" type="button" id="p-paste">${ICON.text}Paste screenshot</button><button class="btn" type="button" id="p-pick">${ICON.camera}Choose photo</button></div><div class="note" id="p-shotnote">${ICON.pen}<span>A text, email, website or business card. It fills in the details below.</span></div></div>`:''}
     <div class="f"><label for="p-name">Company or name</label><input id="p-name" maxlength="80" value="${v('name')}"></div>
-    <div class="two"><div class="f"><label for="p-trade">Trade</label><input id="p-trade" maxlength="60" value="${v('trade')}" placeholder="Plumbing"></div><div class="f"><label for="p-group">Group</label><select id="p-group">${['Critical','Handymen','Other','Professional'].map(g=>`<option${g===(p.group||'Other')?' selected':''}>${g}</option>`).join('')}</select></div></div>
+    <div class="f"><label for="p-trade">Trade</label><select id="p-trade">${(D.trades&&D.trades.length?D.trades:TRADES).map(t=>`<option${t===(p.trade||'Other')?' selected':''}>${esc(t)}</option>`).join('')}</select></div>
     <div class="f"><label for="p-contact">Contact people</label><input id="p-contact" value="${v('contact')}" placeholder="Separate with commas"></div>
     <div class="f"><label for="p-phones">Phone</label><input id="p-phones" inputmode="tel" value="${v('phones')}" placeholder="847.555.1234"></div>
     <div class="f"><label for="p-emails">Email</label><input id="p-emails" inputmode="email" value="${v('emails')}"></div>
     <div class="f"><label for="p-notes">Notes</label><textarea id="p-notes" maxlength="600">${esc(p.notes||'')}</textarea></div>
     <div class="foot">${isNew?'':`<button class="btn danger" id="p-del">Delete</button>`}<button class="btn pri" id="p-save">Save</button></div>`);
   $('p-save').onclick=async()=>{
-    const o={id:p.id}; for(const f of ['name','trade','group','contact','phones','emails','notes']) o[f]=$('p-'+f).value;
+    const o={id:p.id}; for(const f of ['name','trade','contact','phones','emails','notes']) o[f]=$('p-'+f).value;
     try{ const j=await api({op:'provider',provider:o}); D.providers=j.providers; closeSheet(); render(); if(onSaved) onSaved(j.provider); }catch(e){ toast(e.message); }
   };
   if(isNew){

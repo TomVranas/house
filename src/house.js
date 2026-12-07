@@ -5,6 +5,7 @@
 // get a To-do task (area "House"); `todoDone` is the To-do state last seen, so a sync can tell which side changed.
 import { SEED_TASKS, SEED_PROVIDERS } from './seed.js';
 import { todoClient } from './todo.js';
+import { TRADES, normTrade } from './trades.js';
 
 const TZ = 'America/Chicago';
 const GLENVIEW = { lat: 42.0698, lon: -87.7878 };
@@ -29,12 +30,23 @@ async function loadHouse(env) {
   if (!tasks) { tasks = SEED_TASKS; await putJ(env, 'tasks', tasks); }
   if (!providers) { providers = SEED_PROVIDERS; await putJ(env, 'providers', providers); }
   // v2 (Dec 7): nothing is assigned by default. Clear the first seed's defaults and this season's open instances once.
-  if ((await env.HOUSE.get('v')) !== '2') {
+  const v = +((await env.HOUSE.get('v')) || 0);
+  if (v < 2) {
     for (const t of tasks) t.who = '';
     await putJ(env, 'tasks', tasks);
     const now = ymNow();
     for (const ym of [now].concat(pastMonths(now))) { const c = await getJ(env, 'm:' + ym, null); if (!c) continue; for (const x of Object.values(c)) if (!x.done) x.who = ''; await putJ(env, 'm:' + ym, c); }
     await env.HOUSE.put('v', '2');
+  }
+  // v3 (Dec 7): one trade per provider from a fixed list (no groups). A more specific old trade goes into the notes.
+  if (v < 3) {
+    for (const p of providers) {
+      const old = String(p.trade || '').trim(), t = normTrade(old);
+      if (old && !t.toLowerCase().includes(old.toLowerCase()) && !/^a\/c/i.test(old) && !(p.notes || '').includes(old)) p.notes = ('Specialty: ' + old + (p.notes ? '. ' + p.notes : '')).slice(0, 600);
+      p.trade = t; delete p.group;
+    }
+    await putJ(env, 'providers', providers);
+    await env.HOUSE.put('v', '3');
   }
   return { tasks, providers, items: await getJ(env, 'items', []) };
 }
@@ -144,7 +156,7 @@ function cleanTask(t, prev) {
 }
 const list = (v, n, max) => (Array.isArray(v) ? v : String(v || '').split(',')).map((x) => S(x, n)).filter(Boolean).slice(0, max);
 function cleanProvider(p, prev) {
-  const o = { id: (prev && prev.id) || rid(), name: S(p.name, 80), trade: S(p.trade, 60), group: ['Critical', 'Handymen', 'Other', 'Professional'].includes(p.group) ? p.group : 'Other' };
+  const o = { id: (prev && prev.id) || rid(), name: S(p.name, 80), trade: normTrade(p.trade) };
   o.contact = list(p.contact, 60, 4); o.phones = list(p.phones, 30, 4); o.emails = list(p.emails, 80, 3); o.notes = S(p.notes, 600);
   return o.name ? o : null;
 }
@@ -189,7 +201,7 @@ async function readContact(env, b64) {
   try {
     const o = JSON.parse(txt.slice(txt.indexOf('{'), txt.lastIndexOf('}') + 1));
     const arr = (v, n, max) => (Array.isArray(v) ? v : v ? [v] : []).map((x) => S(x, n)).filter(Boolean).slice(0, max);
-    return { fields: { name: S(o.name, 80), trade: S(o.trade, 60), contact: arr(o.contact, 60, 4), phones: arr(o.phones, 30, 4), emails: arr(o.emails, 80, 3), notes: S(o.notes, 600) } };
+    return { fields: { name: S(o.name, 80), trade: normTrade(o.trade), contact: arr(o.contact, 60, 4), phones: arr(o.phones, 30, 4), emails: arr(o.emails, 80, 3), notes: S(o.notes, 600) } };
   } catch (e) { return { error: 'Couldn’t read that screenshot.' }; }
 }
 
@@ -206,7 +218,7 @@ export async function apiGet(request, env) {
   let todoOk = todo.ready;
   if (todoOk) { try { await todo.list(); } catch (e) { todoOk = false; } } // token missing or refused: show the house, say it isn't linked
   const r = todoOk ? await syncAll(env, todo, tasks) : await syncAll(env, todoClient({}), tasks);
-  return J({ ym: r.now, tasks, providers, items, inst: r.inst, todo: todoOk });
+  return J({ ym: r.now, tasks, providers, items, inst: r.inst, todo: todoOk, trades: TRADES });
 }
 
 export async function apiPost(request, env) {

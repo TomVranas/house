@@ -126,9 +126,10 @@ ok('Book it adds a to-do for today', (await todos()).some((t) => /^Book /.test(t
 // 7. New task this month; other tabs; dark.
 await p.click('#fab'); await p.fill('#s-title', 'Test new task'); await p.click('#s-save'); await p.waitForTimeout(500);
 ok('a new task starts unassigned and stays off To-do', !(await todos()).some((t) => t.title === 'Test new task') && await p.evaluate(() => D.tasks.find((t) => t.title === 'Test new task').who === ''));
-await p.click('#setbtn'); await p.click('[data-go="year"]'); await shot('3-year'); ok('The year opens from Settings', (await p.$$('.mo')).length === 12); await p.click('#backbtn');
+await p.click('#setbtn'); await p.click('[data-go="year"]'); await shot('3-year'); ok('The year opens from Settings', (await p.$$('.mo')).length === 12); await p.evaluate(() => window.scrollTo(0, 1400)); await p.waitForTimeout(200); await shot('3b-year-scrolled'); ok('the months stay pinned while the jobs scroll', await p.evaluate(() => { const r = document.querySelector('.yhead').getBoundingClientRect(); return r.top <= 1 && r.bottom > 60 && document.querySelector('.yr').offsetHeight < 100; })); await p.click('#backbtn');
 await p.click('#setbtn'); await shot('4-settings'); await p.click('[data-go="systems"]'); await shot('4b-systems');
 await p.click('#backbtn'); await p.click('#setbtn'); await p.click('[data-go="providers"]'); await shot('5-providers');
+ok('providers are in trade order, each with its trade and icon, and no groups', await p.evaluate(() => { const tr = [...document.querySelectorAll('.pc .ptr span:last-child')].map((e) => e.textContent); return tr.includes('Heating & cooling') && tr.includes('Plumbing') && tr.indexOf('Appliances') === 0 && document.querySelectorAll('.pc .pt svg').length > 20 && getComputedStyle(document.querySelector('.pgrid')).gridTemplateColumns.split(' ').length === 2 && document.querySelectorAll('.pc a[href^="mailto:"]').length > 0 && D.providers.every((p) => !p.group && D.trades.includes(p.trade)); }));
 await p.click('#backbtn'); ok('settings pages open and Back returns to the month', (await p.$$('.row')).length > 0); await p.emulateMedia({ colorScheme: 'dark' }); await shot('6-dark');
 // 8. A bad token: the page still works and says it isn't linked.
 env.TODO_CID = 'wrong'; await p.evaluate(() => load()); await p.waitForTimeout(600);
@@ -149,6 +150,7 @@ const jobT = await p.evaluate(() => D.tasks.find((t) => t.months.length && !t.pr
 await p.evaluate((t) => openTask(task(t), null), jobT);
 await p.click('[data-seg="who"] [data-v="contractor"]'); await p.selectOption('#s-prov', '__new'); await p.waitForTimeout(200);
 await p.setInputFiles('#shot', out + '/shot.png'); await p.waitForTimeout(900); await shot('8b-provider-from-shot');
+ok('the screenshot’s trade lands on one from the list', (await p.inputValue('#p-trade')) === 'Roofing & gutters');
 ok('a screenshot fills the new provider form', (await p.inputValue('#p-name')) === 'North Shore Gutters' && (await p.inputValue('#p-phones')) === '847.555.0199' && claudeCalls.length === 1);
 await p.click('#p-save'); await p.waitForTimeout(600);
 ok('saving it returns to the job with the new provider picked', (await p.inputValue('#s-prov').catch(() => '')) === (await p.evaluate(() => (D.providers.find((p) => p.name === 'North Shore Gutters') || {}).id)));
