@@ -83,15 +83,15 @@ async function syncTodo(todo, x, t) {
     // Adopt one that's already there (same job this month) before adding another.
     const L = await todo.list();
     td = L.find((z) => z.area === 'House' && !z.done && ((z.house && z.house.ym === x.ym && z.house.tid === x.tid) || (z.title === t.title && String(z.due || '').slice(0, 7) === x.ym)));
-    // No date: a month's job has no set day, and undated to-dos show every day on the home card and widget.
-    if (!td) td = await todo.create({ title: t.title, due: '' });
+    // Due the last day of the job's month (Tom's call).
+    if (!td) td = await todo.create({ title: t.title, due: lastDay(x.ym) });
     x.todo = td.id; x.todoAt = Date.now(); x.todoDone = !!td.done; return true;
   }
   if (!wants(x, t) && !td.done) { await todo.remove(td.id); x.todo = ''; delete x.todoDone; return true; }
   const seen = x.todoDone == null ? !!td.done : x.todoDone;
   if (!!td.done !== seen) { x.done = !!td.done; x.doneAt = x.done ? Date.now() : 0; x.by = x.done ? 'tom' : ''; x.todoDone = !!td.done; return true; } // changed in To-do
   if (!!td.done !== !!x.done) { await todo.setDone(td.id, x.done); x.todoDone = !!x.done; return true; } // changed here
-  if (!td.done && (td.title !== t.title || td.due)) await todo.update(td.id, { title: t.title, due: '' });
+  if (!td.done && (td.title !== t.title || td.due !== lastDay(x.ym))) await todo.update(td.id, { title: t.title, due: lastDay(x.ym) });
   return false;
 }
 async function syncMonth(env, todo, tasks, ym, cur) {
