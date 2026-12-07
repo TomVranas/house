@@ -173,6 +173,26 @@ async function readLabel(env, id) {
   catch (e) { return { error: 'Couldn’t read that label.' }; }
 }
 
+// A screenshot of a contractor's details (a text, an email signature, a website, a business card): Claude fills the provider form.
+// The image is read and dropped, never stored.
+async function readContact(env, b64) {
+  if (!env.ANTHROPIC_API_KEY) return { error: 'Reading screenshots needs the ANTHROPIC_API_KEY secret on the house Worker.' };
+  const r = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST', headers: { 'x-api-key': env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
+    body: JSON.stringify({ model: env.ANTHROPIC_MODEL || 'claude-sonnet-5-5', max_tokens: 600, messages: [{ role: 'user', content: [
+      { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: b64 } },
+      { type: 'text', text: 'This screenshot shows contact details for a home-services contractor or business (a text message, email, website, business card or listing). Return only JSON with these keys, using "" or [] for anything the image does not state: name (the company name, or the person\'s name if there is no company), trade (one or two words for what they do, e.g. "Plumbing", "Electrician", "Window cleaning"), contact (array of people\'s names other than the company name), phones (array, formatted like 847.555.1234), emails (array), notes (one short line: website, address or license number if shown). Do not guess.' },
+    ] }] }),
+  });
+  if (!r.ok) return { error: 'Reading the screenshot failed (' + r.status + ').' };
+  const j = await r.json(); const txt = ((j.content || []).find((c) => c.type === 'text') || {}).text || '';
+  try {
+    const o = JSON.parse(txt.slice(txt.indexOf('{'), txt.lastIndexOf('}') + 1));
+    const arr = (v, n, max) => (Array.isArray(v) ? v : v ? [v] : []).map((x) => S(x, n)).filter(Boolean).slice(0, max);
+    return { fields: { name: S(o.name, 80), trade: S(o.trade, 60), contact: arr(o.contact, 60, 4), phones: arr(o.phones, 30, 4), emails: arr(o.emails, 80, 3), notes: S(o.notes, 600) } };
+  } catch (e) { return { error: 'Couldn’t read that screenshot.' }; }
+}
+
 // ---- /api/house ----
 export async function apiGet(request, env) {
   const img = new URL(request.url).searchParams.get('img');
@@ -272,6 +292,11 @@ export async function apiPost(request, env) {
     const bin = atob(m[1]), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
     const id = rid(); await env.HOUSE.put('img:' + id, u.buffer);
     return J({ ok: true, id });
+  }
+  if (op === 'readcontact') {
+    const m = /^data:image\/jpeg;base64,([A-Za-z0-9+/=]+)$/.exec(String(b.data || ''));
+    if (!m || m[1].length > 2800000) return J({ error: 'Screenshot too large or not an image.' }, 400);
+    const r = await readContact(env, m[1]); return J(r, r.error ? 502 : 200);
   }
   if (op === 'read') {
     if (!/^[a-f0-9]{10}$/.test(String(b.img || ''))) return J({ error: 'bad id' }, 400);

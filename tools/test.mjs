@@ -33,18 +33,19 @@ if (process.env.TASKS_JS) {
 const days = [...Array(7)].map((_, i) => new Date(Date.UTC(2026, 11, 7 + i)).toISOString().slice(0, 10));
 const meteo = { daily: { time: days, temperature_2m_max: [38, 36, 31, 29, 34, 40, 42], temperature_2m_min: [27, 30, 24, 19, 26, 31, 33] } };
 const realFetch = globalThis.fetch;
-let todoCalls = 0;
+let todoCalls = 0; const claudeCalls = [];
 globalThis.fetch = async (input, init) => {
   const req = input instanceof Request ? input : new Request(input, init);
   const u = new URL(req.url);
   if (u.host === 'me.tomvranas.com') { todoCalls++; if (req.headers.get('cf-access-client-id') !== 'test-id') return new Response('', { status: 302, headers: { location: 'https://login' } }); return todoApi(req); }
   if (u.host === 'api.open-meteo.com') return new Response(JSON.stringify(meteo), { headers: { 'content-type': 'application/json' } });
+  if (u.host === 'api.anthropic.com') { const body = await req.json(); claudeCalls.push(body); return new Response(JSON.stringify({ content: [{ type: 'text', text: JSON.stringify({ name: 'North Shore Gutters', trade: 'Gutters', contact: ['Mike Ross'], phones: ['847.555.0199'], emails: ['mike@nsgutters.com'], notes: 'nsgutters.com' }) }] }), { headers: { 'content-type': 'application/json' } }); }
   return realFetch(input, init);
 };
 
 const worker = (await import(path.join(root, 'src/worker.js'))).default;
 const ASSETS = { fetch: async (req) => { const p = new URL(req.url).pathname; const f = path.join(root, 'public', p === '/' ? 'index.html' : p); return fs.existsSync(f) ? new Response(fs.readFileSync(f), { headers: { 'content-type': f.endsWith('.html') ? 'text/html' : 'application/octet-stream' } }) : new Response('nf', { status: 404 }); } };
-const env = { HOUSE, ASSETS, TODO_CID: 'test-id', TODO_CS: 'test-secret', TODO_ORIGIN: 'https://me.tomvranas.com' };
+const env = { HOUSE, ASSETS, TODO_CID: 'test-id', TODO_CS: 'test-secret', TODO_ORIGIN: 'https://me.tomvranas.com', ANTHROPIC_API_KEY: 'test-key' };
 const todos = async () => (await (await todoApi(new Request('https://me.tomvranas.com/api/tasks'))).json()).filter((t) => t.area === 'House');
 const checks = []; const ok = (n, c) => checks.push((c ? 'PASS ' : 'FAIL ') + n);
 
@@ -142,6 +143,16 @@ ok('tapping the circle and picking Tom assigns it and puts it on To-do', (await 
 ok('the quick-assigned job is on To-do', await (async () => { const ti = await p.evaluate((t) => task(t).title, qt); return (await todos()).some((t) => t.title === ti && !t.done); })());
 await p.click(`.row[data-tid="${qt}"] .pick`); await p.click('#whopop [data-w=""]'); await p.waitForTimeout(500);
 ok('picking Nobody unassigns it and takes it off To-do', await (async () => { const ti = await p.evaluate((t) => task(t).title, qt); return !(await todos()).some((t) => t.title === ti && !t.done); })());
+// 9b. New contractor from a screenshot: from a job's provider picker, choose a photo, the form fills, save, and it's picked for the job.
+fs.writeFileSync(out + '/shot.png', Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64'));
+const jobT = await p.evaluate(() => D.tasks.find((t) => t.months.length && !t.provider).id);
+await p.evaluate((t) => openTask(task(t), null), jobT);
+await p.click('[data-seg="who"] [data-v="contractor"]'); await p.selectOption('#s-prov', '__new'); await p.waitForTimeout(200);
+await p.setInputFiles('#shot', out + '/shot.png'); await p.waitForTimeout(900); await shot('8b-provider-from-shot');
+ok('a screenshot fills the new provider form', (await p.inputValue('#p-name')) === 'North Shore Gutters' && (await p.inputValue('#p-phones')) === '847.555.0199' && claudeCalls.length === 1);
+await p.click('#p-save'); await p.waitForTimeout(600);
+ok('saving it returns to the job with the new provider picked', (await p.inputValue('#s-prov').catch(() => '')) === (await p.evaluate(() => (D.providers.find((p) => p.name === 'North Shore Gutters') || {}).id)));
+await p.evaluate(() => closeSheet());
 // 10. Phone sizes: no sideways scrolling anywhere, nothing tappable too small.
 for (const [w, h] of [[320, 568], [375, 667], [390, 844], [430, 932]]) {
   await p.setViewportSize({ width: w, height: h });
