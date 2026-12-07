@@ -47,7 +47,7 @@ svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6;stro
 .plate{position:relative;margin:-24px auto 0;width:min(100%,360px);background:var(--paper);border:2px solid var(--rule);outline:1px solid var(--rule);outline-offset:-7px;text-align:center;padding:18px 16px 14px}
 .plate .k{font-family:var(--cap);font-size:11px;letter-spacing:.32em;text-transform:uppercase;color:var(--soft)}
 h1{font-family:var(--cap);font-weight:600;text-transform:uppercase;letter-spacing:.2em;font-size:clamp(28px,8.4vw,38px);line-height:1.05;margin:8px 0 0 .2em}
-.plate .orn{width:150px;margin:10px auto 8px;color:var(--rule)}
+.plate .orn{width:150px;margin:10px auto 2px;color:var(--rule)}
 .plate .s{font-family:var(--cap);font-size:12px;letter-spacing:.3em;text-transform:uppercase;font-weight:600;margin-left:.3em}
 
 /* progress as the cover's dots, and the week's weather */

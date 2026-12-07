@@ -4,7 +4,7 @@
 const TITLES={settings:'Settings',year:'The year',systems:'Systems',providers:'Providers'};
 function render(){
   // The plate names the page: the month on the front page, otherwise the page's own title.
-  $('mname').textContent=TAB==='month'?(D.ym?ymLabel(D.ym):'House'):TITLES[TAB]; $('plates').textContent=TAB==='month'||TAB==='settings'?'The House':'The House · Settings';
+  $('mname').textContent=TAB==='month'?(D.ym?ymLabel(D.ym):'House'):TITLES[TAB];
   document.title=TAB==='month'?'House':TITLES[TAB]+' · House';
   $('sum').hidden=TAB!=='month'; renderRing();
   $('fab').innerHTML=ICON.plus; $('fab').hidden=TAB==='settings';
