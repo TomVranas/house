@@ -6,7 +6,7 @@
   // Only reachable at house.tomvranas.com, which sits behind Cloudflare Access. No public *.workers.dev or preview addresses.
   "workers_dev": false,
   "preview_urls": false,
-  "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": ["/api/*"] },
+  "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": ["/api/*"], "not_found_handling": "single-page-application" }, // /settings, /year, /providers… all serve index.html
   "kv_namespaces": [{ "binding": "HOUSE", "id": "df0c82c98c764779bf00ff56ed59780b" }],
   // 11:23 UTC = 5:23 am Chicago (6:23 in summer): new month's to-dos are there before the day starts.
   "triggers": { "crons": ["23 11 * * *"] },

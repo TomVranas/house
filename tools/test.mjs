@@ -44,7 +44,9 @@ globalThis.fetch = async (input, init) => {
 };
 
 const worker = (await import(path.join(root, 'src/worker.js'))).default;
-const ASSETS = { fetch: async (req) => { const p = new URL(req.url).pathname; const f = path.join(root, 'public', p === '/' ? 'index.html' : p); return fs.existsSync(f) ? new Response(fs.readFileSync(f), { headers: { 'content-type': f.endsWith('.html') ? 'text/html' : 'application/octet-stream' } }) : new Response('nf', { status: 404 }); } };
+const CT = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
+// Like the Worker's assets: real files as themselves, any other address gets index.html (single-page app).
+const ASSETS = { fetch: async (req) => { const p = new URL(req.url).pathname; let f = path.join(root, 'public', p); if (p === '/' || !fs.existsSync(f) || fs.statSync(f).isDirectory()) f = path.join(root, 'public', 'index.html'); return new Response(fs.readFileSync(f), { headers: { 'content-type': CT[path.extname(f)] || 'application/octet-stream' } }); } };
 const env = { HOUSE, ASSETS, TODO_CID: 'test-id', TODO_CS: 'test-secret', TODO_ORIGIN: 'https://me.tomvranas.com', ANTHROPIC_API_KEY: 'test-key' };
 const todos = async () => (await (await todoApi(new Request('https://me.tomvranas.com/api/tasks'))).json()).filter((t) => t.area === 'House');
 const checks = []; const ok = (n, c) => checks.push((c ? 'PASS ' : 'FAIL ') + n);
@@ -126,12 +128,12 @@ ok('Book it adds a to-do for today', (await todos()).some((t) => /^Book /.test(t
 // 7. New task this month; other tabs; dark.
 await p.click('#fab'); await p.fill('#s-title', 'Test new task'); await p.click('#s-save'); await p.waitForTimeout(500);
 ok('a new task starts unassigned and stays off To-do', !(await todos()).some((t) => t.title === 'Test new task') && await p.evaluate(() => D.tasks.find((t) => t.title === 'Test new task').who === ''));
-await p.click('#setbtn'); await p.click('[data-go="year"]'); await shot('3-year'); ok('The year opens from Settings', (await p.$$('.mo')).length === 12); await p.evaluate(() => window.scrollTo(0, 1400)); await p.waitForTimeout(200); await shot('3b-year-scrolled'); ok('the months stay pinned while the jobs scroll', await p.evaluate(() => { const r = document.querySelector('.yhead').getBoundingClientRect(); return r.top <= 1 && r.bottom > 60 && document.querySelector('.yr').offsetHeight < 100; })); await p.click('#backbtn');
+await p.click('#setbtn'); await p.click('[data-go="year"]'); await shot('3-year'); ok('The year opens from Settings', (await p.$$('.mo')).length === 12); await p.evaluate(() => window.scrollTo(0, 1400)); await p.waitForTimeout(200); await shot('3b-year-scrolled'); ok('the months stay pinned while the jobs scroll', await p.evaluate(() => { const r = document.querySelector('.yhead').getBoundingClientRect(); return r.top <= 1 && r.bottom > 60 && document.querySelector('.yr').offsetHeight < 100; })); ok('the year has its own address', await p.evaluate(() => location.pathname) === '/year'); await p.click('#backbtn'); ok('Back from the year goes to Settings', await p.evaluate(() => location.pathname) === '/settings'); await p.click('#backbtn');
 await p.click('#setbtn'); await shot('4-settings'); await p.click('[data-go="systems"]'); await shot('4b-systems');
-await p.click('#backbtn'); await p.click('#setbtn'); await p.click('[data-go="providers"]'); await shot('5-providers');
+await p.click('#backbtn'); await p.click('[data-go="providers"]'); await shot('5-providers');
 ok('providers are in trade order, each with its trade and icon, and no groups', await p.evaluate(() => { const tr = [...document.querySelectorAll('.pc .ptr span:last-child')].map((e) => e.textContent); return tr.includes('Heating & cooling') && tr.includes('Plumbing') && tr.indexOf('Appliances') === 0 && document.querySelectorAll('.pc .pt svg').length > 20 && getComputedStyle(document.querySelector('.pgrid')).gridTemplateColumns.split(' ').length === 2 && document.querySelectorAll('.pc a[href^="mailto:"]').length > 0 && D.providers.every((p) => !p.group && D.trades.includes(p.trade)); }));
 await p.selectOption('#pt', 'Plumbing'); await p.waitForTimeout(150); ok('the trade drop-down filters providers', await p.evaluate(() => [...document.querySelectorAll('.pc .ptr span:last-child')].every((e) => e.textContent === 'Plumbing') && document.querySelectorAll('.pc').length >= 1)); await p.selectOption('#pt', ''); 
-await p.click('#backbtn'); ok('settings pages open and Back returns to the month', (await p.$$('.row')).length > 0); await p.emulateMedia({ colorScheme: 'dark' }); await shot('6-dark');
+ok('providers has its own address', await p.evaluate(() => location.pathname) === '/providers'); await p.goBack(); await p.waitForTimeout(200); ok('the browser Back button goes to Settings', await p.evaluate(() => location.pathname === '/settings' && !!document.querySelector('[data-go="providers"]'))); await p.click('#backbtn'); ok('Back from Settings returns to the month', (await p.$$('.row')).length > 0 && await p.evaluate(() => location.pathname) === '/'); await p.emulateMedia({ colorScheme: 'dark' }); await shot('6-dark');
 // 8. A bad token: the page still works and says it isn't linked.
 env.TODO_CID = 'wrong'; await p.evaluate(() => load()); await p.waitForTimeout(600);
 ok('with a bad token the page still loads and says so', (await p.$$('.row')).length > 0 && /Not linked/.test(await p.$eval('#sumline', (e) => e.textContent)));
@@ -171,6 +173,9 @@ await p.setViewportSize({ width: 320, height: 568 }); await p.evaluate(() => ope
 await p.evaluate(() => closeSheet()); await p.click('.row .pick'); await shot('9-pick-320'); const popFits = await p.evaluate(() => { const b = document.getElementById('whopop').getBoundingClientRect(); return b.left >= 0 && b.right <= innerWidth; }); ok('the quick picker fits a 320px phone', popFits); await p.evaluate(() => closePick());
 const sheetOk = await p.evaluate(() => { const s = document.getElementById('sheet'); return s.scrollWidth <= s.clientWidth; });
 ok('the task card fits a 320px phone', sheetOk);
+// Opening a page address directly: no cover, straight to that page.
+await p.setViewportSize({ width: 390, height: 844 }); await p.goto('http://house.test/providers'); await p.waitForSelector('.pc'); await p.waitForTimeout(300);
+ok('opening /providers directly shows Providers without the cover', await p.evaluate(() => document.getElementById('cover').hidden && document.getElementById('mname').textContent === 'Providers'));
 ok('no page errors', !errs.length);
 console.log(checks.join('\n')); if (errs.length) console.log(errs);
 await b.close();
