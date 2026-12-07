@@ -18,7 +18,7 @@ const pastMonths = (ym) => Array.from({ length: 12 }, (_, i) => ymAdd(ym, -(i + 
 const J = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
 const rid = () => crypto.randomUUID().replace(/-/g, '').slice(0, 10);
 const S = (v, n) => (v == null ? '' : String(v).trim().slice(0, n));
-const WHO = ['', 'tom', 'allison', 'contractor']; // '' = not assigned (the default)
+const WHO = ['', 'tom', 'allison', 'both', 'contractor']; // '' = not assigned (the default)
 const CATS = ['Kitchen', 'Inside', 'Systems', 'Outside', 'Cars', 'Admin', 'Appointments'];
 
 async function getJ(env, k, d) { try { const v = await env.HOUSE.get(k, { type: 'json' }); return v == null ? d : v; } catch (e) { return d; } }
@@ -69,7 +69,10 @@ async function ensureMonth(env, tasks, ym) {
 }
 
 // ---- To-do link ----
-const wants = (x, t) => !!t && !x.skip && x.who === 'tom'; // only Tom's jobs go on his To-do list (appointments too)
+// Whose to-do list a job goes on. Tom: his jobs, both, and contractor jobs (someone has to book and check them).
+// Allison: hers, both and contractor jobs, once her to-do list exists (not built yet, so nothing is sent for her).
+const LISTS = { tom: ['tom', 'both', 'contractor'], allison: ['allison', 'both', 'contractor'] };
+const wants = (x, t) => !!t && !x.skip && LISTS.tom.includes(x.who);
 // Make the instance and its To-do task agree. Returns true if the instance changed (caller saves the month).
 async function syncTodo(todo, x, t) {
   if (!todo.ready || x.todo === 'gone') return false;

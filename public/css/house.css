@@ -109,6 +109,10 @@ h2 .ci{width:18px;height:18px}
 .who.allison{background:var(--paper);color:var(--ink);border-color:var(--ink)} /* Tom's colours, inverted */
 .who.contractor{padding-top:0}
 .who.contractor svg{width:15px;height:15px}
+.who.both{background:linear-gradient(90deg,var(--act) 50%,var(--paper) 50%);display:flex;justify-content:center;gap:1px;font-size:11px;padding-top:2px}
+.who.both i{font-style:normal;width:50%;text-align:center}
+.who.both i:first-child{color:var(--act-ink)}
+.who.both i:last-child{color:var(--ink)}
 .who.none{border-style:dashed;border-color:var(--soft);background:none}
 .pick{flex:none;width:44px;height:44px;margin:-7px -6px -7px 0;border:0;background:none;padding:0;display:grid;place-items:center;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .pick .who{width:32px;height:32px}
@@ -184,7 +188,7 @@ details.donebox summary::-webkit-details-marker{display:none}
 .f>label,.lab{display:block;font-family:var(--cap);font-size:11px;font-weight:600;letter-spacing:.22em;text-transform:uppercase;color:var(--soft);margin-bottom:6px}
 .f input,.f select,.f textarea{width:100%;border:1.5px solid var(--rule);background:var(--card);border-radius:0;padding:10px 12px;font-size:16px}
 .f textarea{min-height:70px;resize:vertical}
-.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.seg{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
 .seg button{border:1.5px solid var(--rule);background:var(--card);padding:10px 6px 8px;font-family:var(--cap);font-weight:600;font-size:11px;letter-spacing:.14em;text-transform:uppercase;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:5px;color:var(--ink)}
 .seg button[aria-pressed="true"]{background:var(--act);color:var(--act-ink)}
 .seg button[aria-pressed="true"] .who{border-color:var(--act-ink)}

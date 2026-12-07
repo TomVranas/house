@@ -6,7 +6,7 @@ function closeSheet(){ SHEET_PASTE=null; $('sheet').hidden=true; $('scrim').hidd
 $('scrim').onclick=closeSheet;
 let TY=0; $('sheet').addEventListener('touchstart',e=>{ TY=e.touches[0].clientY; },{passive:true});
 $('sheet').addEventListener('touchend',e=>{ if($('sheet').scrollTop<=0&&e.changedTouches[0].clientY-TY>90) closeSheet(); },{passive:true});
-const segBtns=(name,val)=>`<div class="seg" data-seg="${name}">${['tom','allison','contractor'].map(w=>`<button type="button" data-v="${w}" aria-pressed="${val===w}">${w==='contractor'?ICON.wrench:`<span class="who ${w}" style="width:22px;height:22px;font-size:11px">${w==='allison'?'A':'T'}</span>`}${WHO[w]}</button>`).join('')}</div>`;
+const segBtns=(name,val)=>`<div class="seg" data-seg="${name}">${['tom','allison','both','contractor'].map(w=>`<button type="button" data-v="${w}" aria-pressed="${val===w}">${w==='contractor'?ICON.wrench:whoBadge(w).replace('class="who','style="width:22px;height:22px;font-size:11px" class="who')}${WHO[w]}</button>`).join('')}</div>`;
 // Tap a person to assign; tap them again to leave it unassigned.
 function wireSeg(root,cb){ root.querySelectorAll('[data-seg]').forEach(s=>s.onclick=e=>{ const b=e.target.closest('button'); if(!b) return; const on=b.getAttribute('aria-pressed')!=='true'; s.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(on&&x===b))); cb&&cb(on?b.dataset.v:''); }); }
 const segVal=(root,name)=>{ const b=root.querySelector(`[data-seg="${name}"] [aria-pressed="true"]`); return b?b.dataset.v:''; };
@@ -20,7 +20,7 @@ function openTask(t,x){
     ${x?`<div class="note">${ICON.late}<span>${x.ym===D.ym?'Due by the end of '+ymLabel(x.ym):'Carried over from '+ymLabel(x.ym)}${x.done?' · done'+(x.by?' by '+esc(WHO[x.by]||x.by):''):''}${x.todo&&x.todo!=='gone'?' · on your to-do list':''}</span></div>`:''}
     ${w?`<div class="note">${w.when==='warm'?ICON.sun:ICON.frost}<span>Waits for the weather: it shows up when Glenview’s forecast ${w.when==='warm'?'reaches '+w.high_f+'°':'drops to '+w.low_f+'°'}, between ${MON[w.window[0]-1]} and ${MON[w.window[1]-1]}. If that hasn’t happened, it shows up in ${t.months.map(m=>MON[m-1]).join(', ')}.</span></div>`:''}
     <div class="f"><label for="s-title">Task</label><input id="s-title" maxlength="120" value="${esc(t.title)}" placeholder="Clean the gutters"></div>
-    <div class="f"><span class="lab">Who</span>${segBtns('who',who)}<div class="seghint">${who?'Tap again to unassign.':'Not assigned yet.'} Only Tom’s jobs go on the to-do list.</div></div>
+    <div class="f"><span class="lab">Who</span>${segBtns('who',who)}<div class="seghint">${who?'Tap again to unassign.':'Not assigned yet.'} Tom, Both and Contractor jobs go on your to-do list.</div></div>
     <div class="f" id="s-provwrap"${who==='contractor'||t.provider?'':' hidden'}><label for="s-prov">Provider</label><select id="s-prov">${provOpts}</select><div id="s-pcard"></div></div>
     <div class="f"><span class="lab">Months</span><div class="mos" id="s-mos">${MS.map((m,i)=>`<button type="button" data-m="${i+1}" aria-pressed="${t.months.includes(i+1)}">${m}</button>`).join('')}</div></div>
     <div class="f"><label for="s-cat">Category</label><select id="s-cat">${CATS.map(c=>`<option${c===t.cat?' selected':''}>${c}</option>`).join('')}</select></div>

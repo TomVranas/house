@@ -21,7 +21,7 @@ $('view').addEventListener('click',async e=>{
 $('fab').onclick=()=>{ if(TAB==='systems') openItem({}); else if(TAB==='providers') openProvider({}); else openTask(null,null); };
 
 async function toggleDone(x){
-  const was=x.done; x.done=!was; x.by=x.done?(x.who==='contractor'?'contractor':x.who):''; render();
+  const was=x.done; x.done=!was; x.by=x.done?x.who:''; render();
   try{
     await setInst(x,{done:x.done,by:x.who});
     if(x.done) toast('Done: '+task(x.tid).title,()=>toggleDone(x));
@@ -36,16 +36,17 @@ function openPick(btn){
   const was=$('whopop'); closePick(); if(was&&was.dataset.for===(btn.dataset.pick||btn.dataset.pickt)+(btn.dataset.ym||'')) return;
   const x=btn.dataset.pick?D.inst.find(i=>i.tid===btn.dataset.pick&&i.ym===btn.dataset.ym):null, t=task(btn.dataset.pick||btn.dataset.pickt), cur=x?x.who:t.who;
   const pop=document.createElement('div'); pop.id='whopop'; pop.dataset.for=(btn.dataset.pick||btn.dataset.pickt)+(btn.dataset.ym||''); pop.setAttribute('role','menu');
-  pop.innerHTML=['','tom','allison','contractor'].map(w=>`<button type="button" role="menuitemradio" aria-checked="${cur===w}" data-w="${w}">${whoBadge(w)}<span>${w?WHO[w]:'Nobody'}</span></button>`).join('');
+  // Tom, Allison, Both, Contractor. Tapping the one already picked clears it (not assigned).
+  pop.innerHTML=['tom','allison','both','contractor'].map(w=>`<button type="button" role="menuitemradio" aria-checked="${cur===w}" data-w="${w}">${whoBadge(w)}<span>${WHO[w]}</span></button>`).join('');
   document.body.appendChild(pop);
   const r=btn.getBoundingClientRect(), pw=pop.offsetWidth, ph=pop.offsetHeight;
   pop.style.left=Math.max(8,Math.min(innerWidth-pw-8,r.right-pw))+'px';
   pop.style.top=(r.bottom+ph+8>innerHeight?r.top-ph-6:r.bottom+6)+'px';
-  pop.onclick=async e=>{ const b=e.target.closest('[data-w]'); if(!b) return; const w=b.dataset.w; closePick(); if(w===cur) return;
+  pop.onclick=async e=>{ const b=e.target.closest('[data-w]'); if(!b) return; const w=b.dataset.w===cur?'':b.dataset.w; closePick();
     try{
       if(x){ await setInst(x,{who:w}); }
       else { const j=await api({op:'task',task:{id:t.id,who:w}}); D.tasks=j.tasks; }
-      render(); toast(w==='tom'?'Tom’s, and on your to-do list':w?WHO[w]+'’s':'Not assigned');
+      render(); toast(w==='tom'?'Tom’s, and on your to-do list':w==='both'||w==='contractor'?(w==='both'?'Both':'Contractor')+', and on your to-do list':w?WHO[w]+'’s':'Not assigned');
     }catch(err){ toast('That didn’t save. Try again.'); }
   };
   setTimeout(()=>{ document.addEventListener('pointerdown',pickAway,true); window.addEventListener('scroll',closePick,true); },0);

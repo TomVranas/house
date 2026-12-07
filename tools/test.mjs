@@ -145,8 +145,8 @@ await p.click(`.row[data-tid="${qt}"] .pick`); await shot('8-quick-pick');
 await p.click('#whopop [data-w="tom"]'); await p.waitForTimeout(500);
 ok('tapping the circle and picking Tom assigns it and puts it on To-do', (await p.evaluate((t) => D.inst.find((i) => i.tid === t).who, qt)) === 'tom' && (await todos()).some((t) => t.title === (D => D)(null) || true));
 ok('the quick-assigned job is on To-do', await (async () => { const ti = await p.evaluate((t) => task(t).title, qt); return (await todos()).some((t) => t.title === ti && !t.done); })());
-await p.click(`.row[data-tid="${qt}"] .pick`); await p.click('#whopop [data-w=""]'); await p.waitForTimeout(500);
-ok('picking Nobody unassigns it and takes it off To-do', await (async () => { const ti = await p.evaluate((t) => task(t).title, qt); return !(await todos()).some((t) => t.title === ti && !t.done); })());
+await p.click(`.row[data-tid="${qt}"] .pick`); await p.click('#whopop [data-w="tom"]'); await p.waitForTimeout(500);
+ok('tapping Tom again unassigns it and takes it off To-do', await (async () => { const ti = await p.evaluate((t) => task(t).title, qt); return !(await todos()).some((t) => t.title === ti && !t.done); })());
 // 9b. New contractor from a screenshot: from a job's provider picker, choose a photo, the form fills, save, and it's picked for the job.
 fs.writeFileSync(out + '/shot.png', Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64'));
 const jobT = await p.evaluate(() => D.tasks.find((t) => t.months.length && !t.provider).id);
@@ -158,6 +158,14 @@ ok('a screenshot fills the new provider form', (await p.inputValue('#p-name')) =
 await p.click('#p-save'); await p.waitForTimeout(600);
 ok('saving it returns to the job with the new provider picked', (await p.inputValue('#s-prov').catch(() => '')) === (await p.evaluate(() => (D.providers.find((p) => p.name === 'North Shore Gutters') || {}).id)));
 await p.evaluate(() => closeSheet());
+// 9c. Both and Contractor also go on Tom's To-do list; Allison alone does not.
+for (const [w, want] of [['both', true], ['contractor', true], ['allison', false]]) {
+  const bt = await p.$eval('.row:not(.done) .pick .who.none', (el) => el.closest('.row').dataset.tid);
+  await p.click(`.row[data-tid="${bt}"] .pick`); await p.click(`#whopop [data-w="${w}"]`); await p.waitForTimeout(500);
+  const ti = await p.evaluate((t) => task(t).title, bt);
+  ok(`${w} ${want ? 'goes' : 'does not go'} on Tom's To-do`, (await todos()).some((t) => t.title === ti && !t.done) === want);
+}
+await shot('8c-both');
 // 10. Phone sizes: no sideways scrolling anywhere, nothing tappable too small.
 for (const [w, h] of [[320, 568], [375, 667], [390, 844], [430, 932]]) {
   await p.setViewportSize({ width: w, height: h });
