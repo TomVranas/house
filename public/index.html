@@ -341,7 +341,7 @@ function renderMonth(){
   const all=monthInst(), cnt=w=>all.filter(x=>!x.done&&(w==='all'||x.who===w)).length;
   const f=all.filter(x=>WHOF==='all'||x.who===WHOF);
   const open=f.filter(x=>!x.done), done=f.filter(x=>x.done);
-  let h=`<div class="chips" role="group" aria-label="Who">${['all','','tom','allison','contractor'].map(w=>`<button class="chip" data-who="${w}" aria-pressed="${WHOF===w}">${w==='all'?'Everyone':WHO[w]} <span class="n">${cnt(w)}</span></button>`).join('')}</div>`;
+  let h=''; // no who-filter bar: the person circle on each row says who has it
   if(!open.length) h+=`<div class="empty">${all.length?'All done for '+ymLabel(D.ym)+'.':'Nothing on for '+ymLabel(D.ym)+'.'}<small>${done.length?done.length+' finished this month':''}</small></div>`;
   for(const c of CATS){
     const L=open.filter(x=>task(x.tid).cat===c).sort((a,b)=>(a.ym>b.ym?1:-1)||task(a.tid).title.localeCompare(task(b.tid).title));
