@@ -177,7 +177,7 @@ ok('the task card fits a 320px phone', sheetOk);
 await p.setViewportSize({ width: 390, height: 844 }); await p.goto('http://house.test/'); await p.click('#cover'); await p.waitForSelector('.row'); await p.waitForTimeout(400);
 await p.click('#mnext'); await p.waitForTimeout(300); await shot('10-next-month');
 const nextYm = await p.evaluate(() => location.pathname.slice(1));
-ok('› goes to next month at its own address, showing the plan', /^\d{4}-\d{2}$/.test(nextYm) && await p.evaluate(() => /plan for/i.test(document.querySelector('.plan').textContent) && document.querySelectorAll('.row .pick[data-pickt]').length > 3 && document.getElementById('sum').hidden));
+ok('› goes to next month at its own address, showing the plan', /^\d{4}-\d{2}$/.test(nextYm) && await p.evaluate(() => !document.querySelector('.plan') && document.querySelectorAll('.row .pick[data-pickt]').length > 3 && document.getElementById('sum').hidden));
 await p.click('#mprev'); await p.waitForTimeout(300);
 ok('‹ comes back to this month at /', await p.evaluate(() => location.pathname === '/' && document.querySelectorAll('.row .ck').length > 0 && !document.getElementById('sum').hidden));
 await p.click('#mprev'); await p.waitForTimeout(800); await shot('10-last-month');

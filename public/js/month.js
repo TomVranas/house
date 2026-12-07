@@ -25,7 +25,7 @@ function renderOtherMonth(){
     $('view').innerHTML=h; return;
   }
   const T=D.tasks.filter(t=>t.months.includes(m));
-  let h=`<div class="plan">${ICON.late}<span>The plan for ${esc(ymLabel(v))}. These come up on the 1st; assign them now if you like.</span></div>`;
+  let h='';
   for(const c of CATS){ const G=T.filter(t=>t.cat===c).sort((a,b)=>a.title.localeCompare(b.title)); if(!G.length) continue;
     h+=`<h2>${ICON[c].replace('class="i"','class="i ci"')}${c}<small>${G.length}</small></h2><div class="list">${G.map(t=>{ const p=t.provider?prov(t.provider):null; return `<div class="row" data-edit="${esc(t.id)}"><div class="tx"><div class="tt">${esc(t.title)}</div><div class="meta">${t.weather?`<span class="cold">${t.weather.when==='warm'?ICON.sun:ICON.frost}Waits for the weather</span>`:''}${t.who==='contractor'&&p?`<span>${esc(p.name)}</span>`:''}</div></div><button class="pick" type="button" data-pickt="${esc(t.id)}" aria-label="Assigned: ${esc(WHO[t.who]||'nobody')}. Change">${whoBadge(t.who)}</button></div>`; }).join('')}</div>`; }
   if(!T.length) h+='<div class="empty">Nothing planned for '+esc(ymLabel(v))+'.</div>';
