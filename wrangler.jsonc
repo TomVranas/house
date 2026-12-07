@@ -4,7 +4,7 @@
   "main": "src/worker.js",
   "compatibility_date": "2025-11-01",
   "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": ["/api/*"] },
-  "kv_namespaces": [{ "binding": "HOUSE", "id": "KV_NAMESPACE_ID" }],
+  "kv_namespaces": [{ "binding": "HOUSE", "id": "df0c82c98c764779bf00ff56ed59780b" }],
   // 11:23 UTC = 5:23 am Chicago (6:23 in summer): new month's to-dos are there before the day starts.
   "triggers": { "crons": ["23 11 * * *"] },
   "vars": { "TODO_ORIGIN": "https://me.tomvranas.com" },
