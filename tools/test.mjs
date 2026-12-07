@@ -48,16 +48,21 @@ const env = { HOUSE, ASSETS, TODO_CID: 'test-id', TODO_CS: 'test-secret', TODO_O
 const todos = async () => (await (await todoApi(new Request('https://me.tomvranas.com/api/tasks'))).json()).filter((t) => t.area === 'House');
 const checks = []; const ok = (n, c) => checks.push((c ? 'PASS ' : 'FAIL ') + n);
 
-// An old House to-do already on the list (as from the first build) is adopted, not duplicated.
-await TODO_KV.put('task:h0ldtask0001', JSON.stringify({ id: 'h0ldtask0001', title: 'Deep clean disposals', due: '2026-12-31', area: 'House', done: false, house: { ym: '2026-12', tid: 'x' } }));
+// Data from before "nobody assigned by default": one job given to Tom with a to-do. The first read must unassign it and take the to-do off.
+const seed = (await import(path.join(root, 'src/seed.js'))).SEED_TASKS.map((t) => ({ ...t, who: 'tom' }));
+const ymNow = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Chicago', year: 'numeric', month: '2-digit' }).format(new Date()).slice(0, 7);
+const m0 = +ymNow.slice(5), oldT = seed.find((t) => t.months.includes(m0) && !t.appt && !t.weather);
+await HOUSE.put('tasks', JSON.stringify(seed));
+await TODO_KV.put('task:h0ldtask0001', JSON.stringify({ id: 'h0ldtask0001', title: oldT.title, due: ymNow + '-28', area: 'House', done: false }));
+await HOUSE.put('m:' + ymNow, JSON.stringify({ [oldT.id]: { tid: oldT.id, ym: ymNow, due: ymNow + '-28', done: false, doneAt: 0, by: '', who: 'tom', todo: 'h0ldtask0001', todoAt: 0, todoDone: false } }));
 // 1. The daily run, before anyone opens the page.
 await worker.scheduled({}, env, { waitUntil: (p) => p }); await new Promise((r) => setTimeout(r, 50));
 await worker.scheduled({}, env, { waitUntil: (p) => p });
 let L = await todos();
-ok('daily run sets up the month on To-do (' + L.length + ' House to-dos)', L.length >= 10);
+ok('old default assignment cleared and its to-do taken off', !L.some((t) => t.id === 'h0ldtask0001') && JSON.parse(HOUSE.m.get('tasks')).every((t) => t.who === ''));
+ok('nothing unassigned goes on To-do; appointments still do (' + L.map((t) => t.title).join(', ') + ')', L.every((t) => /appointment|physical|exam/i.test(t.title)));
 ok('no duplicates after two runs', new Set(L.map((t) => t.title)).size === L.length);
-ok('the existing House to-do was adopted', L.some((t) => t.id === 'h0ldtask0001'));
-ok('the frost forecast put Cover A/C units on To-do', L.some((t) => /Cover A\/C/.test(t.title)));
+ok('the frost forecast brought Cover A/C units forward', Object.values(JSON.parse(HOUSE.m.get('m:' + ymNow))).some((x) => /Cover A\/C/.test((seed.find((t) => t.id === x.tid) || {}).title || '')));
 
 const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 390, height: 844 } });
 const errs = []; p.on('pageerror', (e) => errs.push(e.message)); p.on('console', (m) => { if (m.type() === 'error') errs.push('console: ' + m.text()); });
@@ -69,25 +74,33 @@ await p.route('**/*', async (r) => {
   return r.fulfill({ status: 404, body: '' });
 });
 const shot = async (n) => { await p.waitForTimeout(350); await p.screenshot({ path: `${out}/${n}.png` }); };
-await p.goto('http://house.test/'); await p.waitForSelector('.row'); await p.waitForTimeout(800);
+await p.goto('http://house.test/'); await shot('0-cover'); await p.click('#cover'); await p.waitForSelector('.row'); await p.waitForTimeout(1200);
 await shot('1-month');
 
-// 2. Done here -> done in To-do; undo.
-const tid = await p.$eval('.row:not(.done)', (el) => el.dataset.tid);
+// 2. Assign a job to Tom -> on To-do. Done here -> done in To-do; undo.
 const inst = async (t) => p.evaluate((t) => D.inst.find((i) => i.tid === t), t);
-await p.click(`.row[data-tid="${tid}"] .ck`); await p.waitForTimeout(400);
+const tid = await p.$eval('.row:not(.done)', (el) => el.dataset.tid);
+const assign = async (t, w) => { await p.evaluate((t) => openTask(task(t), D.inst.find((i) => i.tid === t)), t); await p.click(`[data-seg="who"] [data-v="${w}"]`); await p.click('#s-save'); await p.waitForTimeout(500); };
+await assign(tid, 'tom');
 let x = await inst(tid); L = await todos();
-ok('checking it here finishes the To-do task', x.todo && L.find((t) => t.id === x.todo).done);
+ok('assigning a job to Tom puts it on To-do', x.who === 'tom' && L.some((t) => t.id === x.todo && !t.done));
+await p.click(`.row[data-tid="${tid}"] .ck`); await p.waitForTimeout(400);
+x = await inst(tid); L = await todos();
+ok('checking it here finishes the To-do task', L.find((t) => t.id === x.todo).done);
 await p.click('#toast button'); await p.waitForTimeout(400); L = await todos();
 ok('undo reopens it in To-do', !L.find((t) => t.id === x.todo).done);
+// Two more of Tom's for the next checks.
+const tids = await p.$$eval('.row:not(.done)', (els) => els.map((e) => e.dataset.tid));
+for (const t of tids.filter((t) => t !== tid).slice(0, 3)) await assign(t, 'tom');
+L = await todos();
 
 // 3. Done in To-do -> done here (the page re-syncs on load; the daily run does it too).
-const other = L.find((t) => !t.done && t.id !== x.todo);
+const other = L.find((t) => !t.done && t.id !== x.todo && !/appointment|physical|exam/i.test(t.title));
 await todoApi(new Request('https://me.tomvranas.com/api/tasks', { method: 'PUT', body: JSON.stringify({ voter: 'Tom', id: other.id, done: true }) }));
 await p.evaluate(() => load()); await p.waitForTimeout(700);
 ok('finishing it in To-do finishes it here', await p.evaluate((id) => D.inst.some((i) => i.todo === id && i.done), other.id));
 // 4. Deleted in To-do -> stays off (after the fresh-write grace period).
-const del = (await todos()).find((t) => !t.done && !/Cover/.test(t.title));
+const del = (await todos()).find((t) => !t.done && !/Cover|appointment|physical|exam/i.test(t.title));
 await todoApi(new Request('https://me.tomvranas.com/api/tasks?id=' + del.id, { method: 'DELETE' }));
 for (const [k, v] of HOUSE.m) if (k.startsWith('m:')) { const c = JSON.parse(v); for (const i of Object.values(c)) i.todoAt = 0; HOUSE.m.set(k, JSON.stringify(c)); }
 await p.evaluate(() => load()); await p.waitForTimeout(700); await p.evaluate(() => load()); await p.waitForTimeout(700);
@@ -95,8 +108,7 @@ ok('deleted in To-do is not re-added', !(await todos()).some((t) => t.title === 
 // 5. Reassign to Allison -> off To-do; her appointment stays on it.
 const re = (await todos()).find((t) => !t.done && !/appointment|physical|exam|Cover/i.test(t.title));
 const reTid = await p.evaluate((id) => D.inst.find((i) => i.todo === id).tid, re.id);
-await p.evaluate((t) => openTask(task(t), D.inst.find((i) => i.tid === t)), reTid);
-await p.click('[data-seg="who"] [data-v="allison"]'); await p.click('#s-save'); await p.waitForTimeout(600);
+await assign(reTid, 'allison');
 ok('reassigning to Allison takes it off To-do', !(await todos()).some((t) => t.id === re.id));
 ok('Allison’s appointment is on To-do too', (await todos()).some((t) => /dentist/i.test(t.title)));
 // 6. Book it.
@@ -106,11 +118,11 @@ await p.evaluate(async () => { const t = D.tasks.find((t) => t.provider); await 
 ok('Book it adds a to-do for today', (await todos()).some((t) => /^Book /.test(t.title)));
 // 7. New task this month; other tabs; dark.
 await p.click('#fab'); await p.fill('#s-title', 'Test new task'); await p.click('#s-save'); await p.waitForTimeout(500);
-ok('a new task for this month lands on To-do', (await todos()).some((t) => t.title === 'Test new task'));
+ok('a new task starts unassigned and stays off To-do', !(await todos()).some((t) => t.title === 'Test new task') && await p.evaluate(() => D.tasks.find((t) => t.title === 'Test new task').who === ''));
 await p.click('[data-t="year"]'); await shot('3-year');
-await p.click('[data-t="systems"]'); await shot('4-systems');
-await p.click('[data-t="providers"]'); await shot('5-providers');
-await p.click('[data-t="month"]'); await p.emulateMedia({ colorScheme: 'dark' }); await shot('6-dark');
+await p.click('#setbtn'); await shot('4-settings'); await p.click('[data-go="systems"]'); await shot('4b-systems');
+await p.click('#backbtn'); await p.click('#setbtn'); await p.click('[data-go="providers"]'); await shot('5-providers');
+await p.click('#backbtn'); ok('settings pages open and Back returns to the month', (await p.$$('.row')).length > 0); await p.emulateMedia({ colorScheme: 'dark' }); await shot('6-dark');
 // 8. A bad token: the page still works and says it isn't linked.
 env.TODO_CID = 'wrong'; await p.evaluate(() => load()); await p.waitForTimeout(600);
 ok('with a bad token the page still loads and says so', (await p.$$('.row')).length > 0 && /Not linked/.test(await p.$eval('#sumline', (e) => e.textContent)));

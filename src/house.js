@@ -16,7 +16,7 @@ const pastMonths = (ym) => [1, 2, 3].map((i) => ymAdd(ym, -i));
 const J = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
 const rid = () => crypto.randomUUID().replace(/-/g, '').slice(0, 10);
 const S = (v, n) => (v == null ? '' : String(v).trim().slice(0, n));
-const WHO = ['tom', 'allison', 'contractor'];
+const WHO = ['', 'tom', 'allison', 'contractor']; // '' = not assigned (the default)
 const CATS = ['Kitchen', 'Inside', 'Systems', 'Outside', 'Cars', 'Admin', 'Appointments'];
 
 async function getJ(env, k, d) { try { const v = await env.HOUSE.get(k, { type: 'json' }); return v == null ? d : v; } catch (e) { return d; } }
@@ -27,6 +27,14 @@ async function loadHouse(env) {
   let tasks = await getJ(env, 'tasks', null), providers = await getJ(env, 'providers', null);
   if (!tasks) { tasks = SEED_TASKS; await putJ(env, 'tasks', tasks); }
   if (!providers) { providers = SEED_PROVIDERS; await putJ(env, 'providers', providers); }
+  // v2 (Dec 7): nothing is assigned by default. Clear the first seed's defaults and this season's open instances once.
+  if ((await env.HOUSE.get('v')) !== '2') {
+    for (const t of tasks) t.who = '';
+    await putJ(env, 'tasks', tasks);
+    const now = ymNow();
+    for (const ym of [now].concat(pastMonths(now))) { const c = await getJ(env, 'm:' + ym, null); if (!c) continue; for (const x of Object.values(c)) if (!x.done) x.who = ''; await putJ(env, 'm:' + ym, c); }
+    await env.HOUSE.put('v', '2');
+  }
   return { tasks, providers, items: await getJ(env, 'items', []) };
 }
 async function firedThisSeason(env, t, ym) {
@@ -90,7 +98,7 @@ async function forecast() {
   const d = (await (await fetch(u)).json()).daily;
   return d.time.map((t, i) => ({ date: t, hi: Math.round(d.temperature_2m_max[i]), lo: Math.round(d.temperature_2m_min[i]) }));
 }
-const whyText = (w, day) => { const dn = new Date(day.date + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: 'short', timeZone: 'UTC' }); return w.when === 'warm' ? `${day.hi}° on ${dn}` : w.when === 'frost' ? `Frost ${dn} night, ${day.lo}°` : `${day.lo}° on ${dn}`; };
+const whyText = (w, day) => { const dn = new Date(day.date + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: 'short', timeZone: 'UTC' }); return w.when === 'warm' ? `Warm from ${dn}` : w.when === 'frost' ? `Frost ${dn} night` : `Cold from ${dn}`; };
 async function trigger(env, todo, t, due, why) {
   const now = ymNow(), m = +now.slice(5), w = t.weather.window || [];
   if (m < w[0] || m > w[1]) return null;
@@ -125,11 +133,11 @@ function cleanTask(t, prev) {
   if (t.title != null) o.title = S(t.title, 120);
   if (t.cat != null) o.cat = CATS.includes(t.cat) ? t.cat : 'Inside';
   if (Array.isArray(t.months)) o.months = [...new Set(t.months.map(Number).filter((n) => n >= 1 && n <= 12))].sort((a, b) => a - b);
-  if (t.who != null) o.who = WHO.includes(t.who) ? t.who : 'tom';
+  if (t.who != null) o.who = WHO.includes(t.who) ? t.who : '';
   if (t.provider !== undefined) o.provider = t.provider ? S(t.provider, 20) : undefined;
   if (t.notes != null) o.notes = S(t.notes, 1000);
   if (!o.title) return null;
-  o.cat = o.cat || 'Inside'; o.months = o.months || []; o.who = o.who || 'tom';
+  o.cat = o.cat || 'Inside'; o.months = o.months || []; if (!WHO.includes(o.who)) o.who = '';
   return o;
 }
 const list = (v, n, max) => (Array.isArray(v) ? v : String(v || '').split(',')).map((x) => S(x, n)).filter(Boolean).slice(0, max);
