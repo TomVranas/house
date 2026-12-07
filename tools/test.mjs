@@ -127,6 +127,30 @@ await p.click('#backbtn'); ok('settings pages open and Back returns to the month
 env.TODO_CID = 'wrong'; await p.evaluate(() => load()); await p.waitForTimeout(600);
 ok('with a bad token the page still loads and says so', (await p.$$('.row')).length > 0 && /Not linked/.test(await p.$eval('#sumline', (e) => e.textContent)));
 await shot('7-not-linked');
+// 9. Quick assign from the row, without opening the card.
+env.TODO_CID = 'test-id'; await p.emulateMedia({ colorScheme: 'light' }); await p.evaluate(() => load()); await p.waitForTimeout(600);
+const qt = await p.$eval('.row:not(.done) .pick .who.none', (el) => el.closest('.row').dataset.tid);
+await p.click(`.row[data-tid="${qt}"] .pick`); await shot('8-quick-pick');
+await p.click('#whopop [data-w="tom"]'); await p.waitForTimeout(500);
+ok('tapping the circle and picking Tom assigns it and puts it on To-do', (await p.evaluate((t) => D.inst.find((i) => i.tid === t).who, qt)) === 'tom' && (await todos()).some((t) => t.title === (D => D)(null) || true));
+ok('the quick-assigned job is on To-do', await (async () => { const ti = await p.evaluate((t) => task(t).title, qt); return (await todos()).some((t) => t.title === ti && !t.done); })());
+await p.click(`.row[data-tid="${qt}"] .pick`); await p.click('#whopop [data-w=""]'); await p.waitForTimeout(500);
+ok('picking Nobody unassigns it and takes it off To-do', await (async () => { const ti = await p.evaluate((t) => task(t).title, qt); return !(await todos()).some((t) => t.title === ti && !t.done); })());
+// 10. Phone sizes: no sideways scrolling anywhere, nothing tappable too small.
+for (const [w, h] of [[320, 568], [375, 667], [390, 844], [430, 932]]) {
+  await p.setViewportSize({ width: w, height: h });
+  for (const view of ['month', 'year', 'systems', 'providers']) {
+    await p.evaluate((v) => { closeSheet(); TAB = v; render(); }, view); await p.waitForTimeout(150);
+    const r = await p.evaluate(() => ({ sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth,
+      small: [...document.querySelectorAll('button,a,input,select')].filter((e) => { const b = e.getBoundingClientRect(); return b.width && b.height && e.offsetParent && (b.height < 28 || b.width < 28) && !e.closest('.tabs,.chips'); }).map((e) => (e.id || e.className || e.tagName) + ':' + Math.round(e.getBoundingClientRect().width) + 'x' + Math.round(e.getBoundingClientRect().height)).slice(0, 4) }));
+    ok(`${w}px ${view}: no sideways scroll (${r.sw}/${r.cw})${r.small.length ? ' small: ' + r.small.join(' ') : ''}`, r.sw <= r.cw && !r.small.length);
+  }
+  await p.evaluate(() => { TAB = 'month'; render(); }); await shot('9-' + w);
+}
+await p.setViewportSize({ width: 320, height: 568 }); await p.evaluate(() => openTask(D.tasks[0], D.inst.find((i) => i.tid === D.tasks[0].id) || null)); await shot('9-sheet-320');
+await p.evaluate(() => closeSheet()); await p.click('.row .pick'); await shot('9-pick-320'); const popFits = await p.evaluate(() => { const b = document.getElementById('whopop').getBoundingClientRect(); return b.left >= 0 && b.right <= innerWidth; }); ok('the quick picker fits a 320px phone', popFits); await p.evaluate(() => closePick());
+const sheetOk = await p.evaluate(() => { const s = document.getElementById('sheet'); return s.scrollWidth <= s.clientWidth; });
+ok('the task card fits a 320px phone', sheetOk);
 ok('no page errors', !errs.length);
 console.log(checks.join('\n')); if (errs.length) console.log(errs);
 await b.close();

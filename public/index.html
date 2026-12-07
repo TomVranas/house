@@ -93,7 +93,7 @@ h1{font-family:var(--cap);font-weight:600;text-transform:uppercase;letter-spacin
 .tab[aria-selected="true"]{background:var(--act);color:var(--act-ink)}
 .chips{display:flex;gap:6px;margin:14px 0 0;overflow-x:auto;scrollbar-width:none}
 .chips::-webkit-scrollbar{display:none}
-.chip{flex:none;border:1.5px solid var(--rule);background:none;border-radius:999px;padding:4px 12px 3px;font-family:var(--cap);font-size:11px;letter-spacing:.14em;text-transform:uppercase;cursor:pointer;display:flex;align-items:center;gap:6px;color:var(--ink);font-weight:600}
+.chip{flex:none;border:1.5px solid var(--rule);background:none;border-radius:999px;padding:8px 13px 6px;font-family:var(--cap);font-size:11px;letter-spacing:.14em;text-transform:uppercase;cursor:pointer;display:flex;align-items:center;gap:6px;color:var(--ink);font-weight:600}
 .chip[aria-pressed="true"]{background:var(--act);color:var(--act-ink)}
 .chip .n{opacity:.6;font-weight:400}
 
@@ -104,9 +104,10 @@ h2 small{order:3;font-family:var(--body);letter-spacing:0;font-size:12px;color:v
 h2 .ci{width:18px;height:18px}
 .list{border-top:1px solid var(--hair)}
 .row{display:flex;align-items:center;gap:12px;padding:11px 2px;border-bottom:1px solid var(--hair);cursor:pointer}
-.ck{flex:none;width:24px;height:24px;border:1.8px solid var(--rule);background:var(--card);display:grid;place-items:center;cursor:pointer;padding:0;color:var(--act-ink)}
-.ck svg{width:15px;height:15px;opacity:0}
-.row.done .ck{background:var(--done)}
+.ck{flex:none;width:40px;height:44px;margin:-10px -4px -10px -8px;border:0;background:none;display:grid;place-items:center;cursor:pointer;padding:0;color:var(--act-ink);-webkit-tap-highlight-color:transparent}
+.ck::before{content:"";grid-area:1/1;width:24px;height:24px;box-sizing:border-box;border:1.8px solid var(--rule);background:var(--card)}
+.ck svg{grid-area:1/1;position:relative;width:15px;height:15px;opacity:0}
+.row.done .ck::before{background:var(--done)}
 .row.done .ck svg{opacity:1}
 .row.done .tt{color:var(--soft);text-decoration:line-through;text-decoration-thickness:1px}
 .tx{flex:1;min-width:0}
@@ -122,6 +123,13 @@ h2 .ci{width:18px;height:18px}
 .who.contractor{padding-top:0}
 .who.contractor svg{width:15px;height:15px}
 .who.none{border-style:dashed;border-color:var(--soft);background:none}
+.pick{flex:none;width:44px;height:44px;margin:-7px -6px -7px 0;border:0;background:none;padding:0;display:grid;place-items:center;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.pick .who{width:32px;height:32px}
+#whopop{position:fixed;z-index:40;display:flex;gap:2px;background:var(--paper);border:1.5px solid var(--rule);outline:1px solid var(--rule);outline-offset:-5px;padding:8px 6px;box-shadow:0 10px 30px rgba(0,0,0,.18)}
+#whopop button{border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:4px;width:70px;min-height:56px;padding:4px 0;cursor:pointer;color:var(--ink)}
+#whopop button span{font-family:var(--cap);font-size:10px;letter-spacing:.06em;text-transform:uppercase;font-weight:600}
+#whopop button .who{width:36px;height:36px}
+#whopop button[aria-checked="true"] .who{box-shadow:0 0 0 2px var(--paper),0 0 0 4px var(--rule)}
 details.donebox{margin-top:16px}
 details.donebox summary{cursor:pointer;font-family:var(--cap);font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:var(--soft);padding:6px 0;list-style:none}
 details.donebox summary::-webkit-details-marker{display:none}
@@ -327,7 +335,7 @@ function rowHtml(x){
   if(x.who==='contractor'&&p) meta.push(`<span>${esc(p.name)}</span>`);
   if(x.todo&&x.todo!=='gone'&&!x.done) meta.push(`<span title="On your to-do list">${ICON.todo}To-do</span>`);
   if(x.done&&x.by) meta.push(`<span>${esc(WHO[x.by]||x.by)}</span>`);
-  return `<div class="row${x.done?' done':''}" data-tid="${esc(x.tid)}" data-ym="${esc(x.ym)}"><button class="ck" aria-label="${x.done?'Mark not done':'Mark done'}">${ICON.check}</button><div class="tx"><div class="tt">${esc(t.title)}</div><div class="meta">${meta.join('')}</div></div>${whoBadge(x.who)}</div>`;
+  return `<div class="row${x.done?' done':''}" data-tid="${esc(x.tid)}" data-ym="${esc(x.ym)}"><button class="ck" aria-label="${x.done?'Mark not done':'Mark done'}">${ICON.check}</button><div class="tx"><div class="tt">${esc(t.title)}</div><div class="meta">${meta.join('')}</div></div><button class="pick" type="button" data-pick="${esc(x.tid)}" data-ym="${esc(x.ym)}" aria-label="Assigned: ${esc(WHO[x.who]||'nobody')}. Change">${whoBadge(x.who)}</button></div>`;
 }
 function renderMonth(){
   const all=monthInst(), cnt=w=>all.filter(x=>!x.done&&(w==='all'||x.who===w)).length;
@@ -351,7 +359,7 @@ function renderYear(){
   h+=`<h2>${MON[m0-1]}<small>${L.length} tasks</small></h2>`;
   for(const c of CATS){
     const T=L.filter(t=>t.cat===c).sort((a,b)=>a.title.localeCompare(b.title)); if(!T.length) continue;
-    h+=`<h2 style="font-size:18px;margin-top:14px">${ICON[c].replace('class="i"','class="i ci"')}${c}</h2><div class="list">${T.map(t=>{ const p=t.provider?prov(t.provider):null, often=t.months.length===12?'Every month':t.months.length>1?t.months.map(m=>MS[m-1]).join(' · '):'Once a year'; return `<div class="row" data-edit="${esc(t.id)}"><div class="tx"><div class="tt">${esc(t.title)}</div><div class="meta"><span>${esc(often)}</span>${t.weather?`<span class="cold">${t.weather.when==='warm'?ICON.sun:ICON.frost}Weather</span>`:''}${t.who==='contractor'&&p?`<span>${esc(p.name)}</span>`:''}</div></div>${whoBadge(t.who)}</div>`; }).join('')}</div>`;
+    h+=`<h2 style="font-size:18px;margin-top:14px">${ICON[c].replace('class="i"','class="i ci"')}${c}</h2><div class="list">${T.map(t=>{ const p=t.provider?prov(t.provider):null, often=t.months.length===12?'Every month':t.months.length>1?t.months.map(m=>MS[m-1]).join(' · '):'Once a year'; return `<div class="row" data-edit="${esc(t.id)}"><div class="tx"><div class="tt">${esc(t.title)}</div><div class="meta"><span>${esc(often)}</span>${t.weather?`<span class="cold">${t.weather.when==='warm'?ICON.sun:ICON.frost}Weather</span>`:''}${t.who==='contractor'&&p?`<span>${esc(p.name)}</span>`:''}</div></div><button class="pick" type="button" data-pickt="${esc(t.id)}" aria-label="Assigned: ${esc(WHO[t.who]||'nobody')}. Change">${whoBadge(t.who)}</button></div>`; }).join('')}</div>`;
   }
   $('view').innerHTML=h;
 }
@@ -387,6 +395,7 @@ $('view').addEventListener('click',async e=>{
   if(e.target.closest('[data-stop]')) return;
   const ch=e.target.closest('[data-who]'); if(ch){ WHOF=ch.dataset.who; renderMonth(); return; }
   const mo=e.target.closest('.mo'); if(mo){ YM_SEL=+mo.dataset.m; renderYear(); return; }
+  const pk=e.target.closest('.pick'); if(pk){ e.stopPropagation(); openPick(pk); return; }
   const ck=e.target.closest('.ck'); const row=e.target.closest('.row');
   if(ck&&row){ e.stopPropagation(); const x=D.inst.find(i=>i.tid===row.dataset.tid&&i.ym===row.dataset.ym); if(x) toggleDone(x); return; }
   if(row&&row.dataset.tid){ const x=D.inst.find(i=>i.tid===row.dataset.tid&&i.ym===row.dataset.ym); openTask(task(row.dataset.tid),x); return; }
@@ -407,6 +416,28 @@ async function toggleDone(x){
     if(x.done) toast('Done: '+task(x.tid).title,()=>toggleDone(x));
     render();
   }catch(e){ x.done=was; render(); toast('That didn’t save. Try again.'); }
+}
+
+/* ---------- quick assign: tap the person circle on a row ---------- */
+function closePick(){ const p=$('whopop'); if(p) p.remove(); document.removeEventListener('pointerdown',pickAway,true); window.removeEventListener('scroll',closePick,true); }
+function pickAway(e){ if(!e.target.closest('#whopop')&&!e.target.closest('.pick')) closePick(); }
+function openPick(btn){
+  const was=$('whopop'); closePick(); if(was&&was.dataset.for===(btn.dataset.pick||btn.dataset.pickt)+(btn.dataset.ym||'')) return;
+  const x=btn.dataset.pick?D.inst.find(i=>i.tid===btn.dataset.pick&&i.ym===btn.dataset.ym):null, t=task(btn.dataset.pick||btn.dataset.pickt), cur=x?x.who:t.who;
+  const pop=document.createElement('div'); pop.id='whopop'; pop.dataset.for=(btn.dataset.pick||btn.dataset.pickt)+(btn.dataset.ym||''); pop.setAttribute('role','menu');
+  pop.innerHTML=['','tom','allison','contractor'].map(w=>`<button type="button" role="menuitemradio" aria-checked="${cur===w}" data-w="${w}">${whoBadge(w)}<span>${w?WHO[w]:'Nobody'}</span></button>`).join('');
+  document.body.appendChild(pop);
+  const r=btn.getBoundingClientRect(), pw=pop.offsetWidth, ph=pop.offsetHeight;
+  pop.style.left=Math.max(8,Math.min(innerWidth-pw-8,r.right-pw))+'px';
+  pop.style.top=(r.bottom+ph+8>innerHeight?r.top-ph-6:r.bottom+6)+'px';
+  pop.onclick=async e=>{ const b=e.target.closest('[data-w]'); if(!b) return; const w=b.dataset.w; closePick(); if(w===cur) return;
+    try{
+      if(x){ await setInst(x,{who:w}); }
+      else { const j=await api({op:'task',task:{id:t.id,who:w}}); D.tasks=j.tasks; }
+      render(); toast(w==='tom'?'Tom’s, and on your to-do list':w?WHO[w]+'’s':'Not assigned');
+    }catch(err){ toast('That didn’t save. Try again.'); }
+  };
+  setTimeout(()=>{ document.addEventListener('pointerdown',pickAway,true); window.addEventListener('scroll',closePick,true); },0);
 }
 
 /* ---------- sheets ---------- */
