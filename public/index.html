@@ -130,6 +130,8 @@ h2 .ci{width:18px;height:18px}
 #whopop button span{font-family:var(--cap);font-size:10px;letter-spacing:.06em;text-transform:uppercase;font-weight:600}
 #whopop button .who{width:36px;height:36px}
 #whopop button[aria-checked="true"] .who{box-shadow:0 0 0 2px var(--paper),0 0 0 4px var(--rule)}
+.psearch{display:grid;grid-template-columns:1fr 46%;gap:8px;margin-top:14px}
+.psearch .search{margin-top:0;min-width:0}
 .pgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
 .pc{background:var(--card);border:1.5px solid var(--rule);padding:10px 10px 8px;cursor:pointer;display:flex;flex-direction:column;min-width:0}
 .pc .ptr{display:flex;align-items:center;gap:7px;margin-bottom:8px;font-family:var(--cap);font-size:10px;letter-spacing:.12em;text-transform:uppercase;font-weight:600;color:var(--soft);line-height:1.2}
@@ -284,7 +286,7 @@ const tIcon=t=>TRADE_ICON[t]||TRADE_ICON.Other;
 const TRADES=Object.keys(TRADE_ICON).slice(0,-4).sort().concat(['Accounting','Insurance','Legal','Other']);
 const whoBadge=w=>w==='contractor'?`<span class="who contractor" title="Contractor">${ICON.wrench}</span>`:!w?`<span class="who none" title="Not assigned"></span>`:`<span class="who ${w}" title="${WHO[w]||''}">${w==='allison'?'A':'T'}</span>`;
 
-let D={tasks:[],providers:[],items:[],inst:[],ym:''}, TAB='month', WHOF='all', YM_SEL=0, WX=null, QUERY='';
+let D={tasks:[],providers:[],items:[],inst:[],ym:''}, TAB='month', WHOF='all', YM_SEL=0, WX=null, QUERY='', TRADEF='';
 try{ TAB=localStorage.getItem('house.tab')||'month'; }catch(e){}
 
 const task=id=>D.tasks.find(t=>t.id===id);
@@ -400,14 +402,16 @@ function renderSystems(){
 }
 function renderProviders(){
   const q=QUERY.toLowerCase();
-  const L=D.providers.filter(p=>!q||[p.name,p.trade,p.notes].concat(p.contact||[]).join(' ').toLowerCase().includes(q));
-  let h=backbar('Providers')+`<input class="search" id="pq" type="search" placeholder="Search names, trades or people" value="${esc(QUERY)}">`;
+  const L=D.providers.filter(p=>(!TRADEF||(p.trade||'Other')===TRADEF)&&(!q||[p.name,p.trade,p.notes].concat(p.contact||[]).join(' ').toLowerCase().includes(q)));
+  const have=(D.trades&&D.trades.length?D.trades:TRADES).filter(t=>D.providers.some(p=>(p.trade||'Other')===t));
+  let h=backbar('Providers')+`<div class="psearch"><input class="search" id="pq" type="search" placeholder="Search" value="${esc(QUERY)}"><select class="search" id="pt" aria-label="Trade"><option value="">All trades</option>${have.map(t=>`<option${t===TRADEF?' selected':''}>${esc(t)}</option>`).join('')}</select></div>`;
   // One grid, two across, in trade order; each card carries its trade, so single-provider trades don't leave gaps.
   const order=(D.trades&&D.trades.length?D.trades:TRADES), rank=t=>{ const i=order.indexOf(t); return i<0?999:i; };
   const G=L.slice().sort((a,b)=>rank(a.trade||'Other')-rank(b.trade||'Other')||a.name.localeCompare(b.name));
   if(G.length) h+=`<div class="pgrid" style="margin-top:14px">${G.map(provCard).join('')}</div>`;
   if(!L.length) h+='<div class="empty">No match.</div>';
   $('view').innerHTML=h;
+  $('pt').onchange=()=>{ TRADEF=$('pt').value; renderProviders(); };
   const pq=$('pq'); pq.oninput=()=>{ QUERY=pq.value; const pos=pq.selectionStart; renderProviders(); const n=$('pq'); n.focus(); try{ n.setSelectionRange(pos,pos); }catch(e){} };
 }
 function provCard(p){
@@ -594,8 +598,7 @@ function openProvider(p,onSaved){
     <div class="f"><label for="p-name">Company or name</label><input id="p-name" maxlength="80" value="${v('name')}"></div>
     <div class="f"><label for="p-trade">Trade</label><select id="p-trade">${(D.trades&&D.trades.length?D.trades:TRADES).map(t=>`<option${t===(p.trade||'Other')?' selected':''}>${esc(t)}</option>`).join('')}</select></div>
     <div class="f"><label for="p-contact">Contact people</label><input id="p-contact" value="${v('contact')}" placeholder="Separate with commas"></div>
-    <div class="f"><label for="p-phones">Phone</label><input id="p-phones" inputmode="tel" value="${v('phones')}" placeholder="847.555.1234"></div>
-    <div class="f"><label for="p-emails">Email</label><input id="p-emails" inputmode="email" value="${v('emails')}"></div>
+    <div class="two"><div class="f"><label for="p-phones">Phone</label><input id="p-phones" type="tel" inputmode="tel" value="${v('phones')}" placeholder="847.555.1234"></div><div class="f"><label for="p-emails">Email</label><input id="p-emails" type="text" inputmode="email" autocapitalize="off" value="${v('emails')}" placeholder="name@company.com"></div></div>
     <div class="f"><label for="p-notes">Notes</label><textarea id="p-notes" maxlength="600">${esc(p.notes||'')}</textarea></div>
     <div class="foot">${isNew?'':`<button class="btn danger" id="p-del">Delete</button>`}<button class="btn pri" id="p-save">Save</button></div>`);
   $('p-save').onclick=async()=>{
