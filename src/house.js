@@ -12,7 +12,8 @@ export const ymNow = () => new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year
 const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: TZ }).format(new Date());
 const ymAdd = (ym, n) => { let [y, m] = ym.split('-').map(Number); m += n; while (m < 1) { m += 12; y--; } while (m > 12) { m -= 12; y++; } return `${y}-${String(m).padStart(2, '0')}`; };
 const lastDay = (ym) => { const [y, m] = ym.split('-').map(Number); return `${ym}-${String(new Date(Date.UTC(y, m, 0)).getUTCDate()).padStart(2, '0')}`; };
-const pastMonths = (ym) => [1, 2, 3].map((i) => ymAdd(ym, -i));
+// Unfinished jobs keep carrying forward (flagged "Not done in …") for up to a year.
+const pastMonths = (ym) => Array.from({ length: 12 }, (_, i) => ymAdd(ym, -(i + 1)));
 const J = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
 const rid = () => crypto.randomUUID().replace(/-/g, '').slice(0, 10);
 const S = (v, n) => (v == null ? '' : String(v).trim().slice(0, n));
@@ -56,7 +57,7 @@ async function ensureMonth(env, tasks, ym) {
 }
 
 // ---- To-do link ----
-const wants = (x, t) => !!t && !x.skip && (x.who === 'tom' || !!t.appt);
+const wants = (x, t) => !!t && !x.skip && x.who === 'tom'; // only Tom's jobs go on his To-do list (appointments too)
 // Make the instance and its To-do task agree. Returns true if the instance changed (caller saves the month).
 async function syncTodo(todo, x, t) {
   if (!todo.ready || x.todo === 'gone') return false;

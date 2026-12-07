@@ -60,7 +60,7 @@ await worker.scheduled({}, env, { waitUntil: (p) => p }); await new Promise((r) 
 await worker.scheduled({}, env, { waitUntil: (p) => p });
 let L = await todos();
 ok('old default assignment cleared and its to-do taken off', !L.some((t) => t.id === 'h0ldtask0001') && JSON.parse(HOUSE.m.get('tasks')).every((t) => t.who === ''));
-ok('nothing unassigned goes on To-do; appointments still do (' + L.map((t) => t.title).join(', ') + ')', L.every((t) => /appointment|physical|exam/i.test(t.title)));
+ok('nothing unassigned goes on To-do, appointments included (' + L.length + ')', L.length === 0);
 ok('no duplicates after two runs', new Set(L.map((t) => t.title)).size === L.length);
 ok('the frost forecast brought Cover A/C units forward', Object.values(JSON.parse(HOUSE.m.get('m:' + ymNow))).some((x) => /Cover A\/C/.test((seed.find((t) => t.id === x.tid) || {}).title || '')));
 
@@ -76,6 +76,12 @@ await p.route('**/*', async (r) => {
 const shot = async (n) => { await p.waitForTimeout(350); await p.screenshot({ path: `${out}/${n}.png` }); };
 await p.goto('http://house.test/'); await shot('0-cover'); await p.click('#cover'); await p.waitForSelector('.row'); await p.waitForTimeout(1200);
 await shot('1-month');
+{ const prev = (() => { let [y, m] = ymNow.split('-').map(Number); m -= 1; if (m < 1) { m = 12; y--; } return `${y}-${String(m).padStart(2, '0')}`; })();
+  const pt = seed.find((t) => !t.months.includes(m0) && !t.weather);
+  await HOUSE.put('m:' + prev, JSON.stringify({ [pt.id]: { tid: pt.id, ym: prev, due: prev + '-28', done: false, doneAt: 0, by: '', who: '', todo: '' } }));
+  await p.evaluate(() => load()); await p.waitForTimeout(700); await shot('1b-not-done');
+  ok('a job not done last month shows in the Not done block at the top', await p.$eval('.alert', (el) => el.textContent).then((t) => t.includes(pt.title)).catch(() => false));
+  ok('and not again in the categories below', (await p.$$eval('.row', (els, ti) => els.filter((e) => e.textContent.includes(ti)).length, pt.title)) === 1); }
 
 // 2. Assign a job to Tom -> on To-do. Done here -> done in To-do; undo.
 const inst = async (t) => p.evaluate((t) => D.inst.find((i) => i.tid === t), t);
@@ -110,7 +116,7 @@ const re = (await todos()).find((t) => !t.done && !/appointment|physical|exam|Co
 const reTid = await p.evaluate((id) => D.inst.find((i) => i.todo === id).tid, re.id);
 await assign(reTid, 'allison');
 ok('reassigning to Allison takes it off To-do', !(await todos()).some((t) => t.id === re.id));
-ok('Allison’s appointment is on To-do too', (await todos()).some((t) => /dentist/i.test(t.title)));
+ok('Allison’s appointment is not on Tom’s To-do', !(await todos()).some((t) => /dentist/i.test(t.title)));
 // 6. Book it.
 await p.evaluate(() => openTask(D.tasks.find((t) => t.who === 'contractor' && t.provider), null)); await shot('2-contractor');
 await p.evaluate(() => closeSheet());
@@ -119,7 +125,7 @@ ok('Book it adds a to-do for today', (await todos()).some((t) => /^Book /.test(t
 // 7. New task this month; other tabs; dark.
 await p.click('#fab'); await p.fill('#s-title', 'Test new task'); await p.click('#s-save'); await p.waitForTimeout(500);
 ok('a new task starts unassigned and stays off To-do', !(await todos()).some((t) => t.title === 'Test new task') && await p.evaluate(() => D.tasks.find((t) => t.title === 'Test new task').who === ''));
-await p.click('[data-t="year"]'); await shot('3-year');
+await p.click('#setbtn'); await p.click('[data-go="year"]'); await shot('3-year'); ok('The year opens from Settings', (await p.$$('.mo')).length === 12); await p.click('#backbtn');
 await p.click('#setbtn'); await shot('4-settings'); await p.click('[data-go="systems"]'); await shot('4b-systems');
 await p.click('#backbtn'); await p.click('#setbtn'); await p.click('[data-go="providers"]'); await shot('5-providers');
 await p.click('#backbtn'); ok('settings pages open and Back returns to the month', (await p.$$('.row')).length > 0); await p.emulateMedia({ colorScheme: 'dark' }); await shot('6-dark');

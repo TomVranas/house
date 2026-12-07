@@ -130,6 +130,13 @@ h2 .ci{width:18px;height:18px}
 #whopop button span{font-family:var(--cap);font-size:10px;letter-spacing:.06em;text-transform:uppercase;font-weight:600}
 #whopop button .who{width:36px;height:36px}
 #whopop button[aria-checked="true"] .who{box-shadow:0 0 0 2px var(--paper),0 0 0 4px var(--rule)}
+.alert{margin-top:18px;border:2px solid var(--late);background:var(--card);padding:10px 12px 8px}
+.alert .ah{display:flex;align-items:center;gap:8px;color:var(--late);font-family:var(--cap);font-size:12px;letter-spacing:.2em;text-transform:uppercase;font-weight:600}
+.alert .ah span{flex:1}
+.alert .ah b{font-family:var(--cap);font-size:14px;border:1.5px solid var(--late);border-radius:50%;width:26px;height:26px;display:grid;place-items:center;padding-top:2px;letter-spacing:0}
+.alert .list{margin-top:6px;border-top:1px solid var(--hair)}
+.alert .row:last-child{border-bottom:0}
+.alert .af{font-size:12px;color:var(--soft);border-top:1px solid var(--hair);padding-top:7px;margin-top:2px}
 details.donebox{margin-top:16px}
 details.donebox summary{cursor:pointer;font-family:var(--cap);font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:var(--soft);padding:6px 0;list-style:none}
 details.donebox summary::-webkit-details-marker{display:none}
@@ -215,10 +222,6 @@ details.donebox summary::-webkit-details-marker{display:none}
   <div class="sumline" id="sumline"></div>
 </section>
 
-<nav class="tabs" role="tablist" id="tabs">
-  <button class="tab" role="tab" data-t="month" aria-selected="true">This month</button>
-  <button class="tab" role="tab" data-t="year" aria-selected="false">Year</button>
-</nav>
 
 <main id="view"><div class="empty">Opening the house…</div></main>
 </div>
@@ -313,8 +316,7 @@ function renderWx(){ if(!$('wx')) return; // the 7-day strip is gone; the foreca
 /* ---------- render ---------- */
 function render(){
   document.querySelectorAll('.tab').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.t===TAB)));
-  const inSet=TAB==='systems'||TAB==='providers';
-  $('sum').hidden=TAB!=='month'; $('tabs').hidden=inSet; renderRing();
+  $('sum').hidden=TAB!=='month'; renderRing();
   $('fab').innerHTML=ICON.plus;
   if(TAB==='month') renderMonth(); else if(TAB==='year') renderYear(); else if(TAB==='systems') renderSystems(); else renderProviders();
 }
@@ -323,10 +325,9 @@ function renderRing(){
   const L=monthInst().filter(x=>x.ym===D.ym), done=L.filter(x=>x.done).length, n=L.length, f=n?done/n:0, C=2*Math.PI*36;
   // One dot per job this month, filled when done: the cover's dots.
   $('ring').innerHTML=`<div class="dots" aria-hidden="true">${L.slice().sort((a,b)=>b.done-a.done).map(x=>`<i class="${x.done?'on':''}"></i>`).join('')}</div><b>${done} of ${n} done</b>`;
-  const late=monthInst().filter(x=>x.ym!==D.ym&&!x.done).length;
   const wxw=D.inst.filter(x=>x.why&&!x.done).map(x=>`${esc(task(x.tid).title)} · ${esc(x.why)}`)[0];
   if(D.todo===false){ $('sumline').innerHTML=`${ICON.todo}<span>Not linked to your to-do list right now.</span>`; return; }
-  $('sumline').innerHTML=wxw?`${ICON.frost}<span>${wxw}</span>`:(late?`${ICON.late}<span>${late} carried over from last month</span>`:'');
+  $('sumline').innerHTML=wxw?`${ICON.frost}<span>${wxw}</span>`:'';
 }
 function rowHtml(x){
   const t=task(x.tid), p=t.provider?prov(t.provider):null, meta=[];
@@ -342,9 +343,14 @@ function renderMonth(){
   const f=all.filter(x=>WHOF==='all'||x.who===WHOF);
   const open=f.filter(x=>!x.done), done=f.filter(x=>x.done);
   let h=''; // no who-filter bar: the person circle on each row says who has it
+  // Not finished in an earlier month: carried into this one, flagged at the top until done or skipped.
+  const late=open.filter(x=>x.ym!==D.ym).sort((a,b)=>(a.ym<b.ym?-1:a.ym>b.ym?1:0)||task(a.tid).title.localeCompare(task(b.tid).title));
+  if(late.length){ const ms=[...new Set(late.map(x=>x.ym))].sort(), lab=ms.length===1?ymLabel(ms[0]):ms.slice(0,-1).map(ymLabel).join(', ')+' and '+ymLabel(ms[ms.length-1]);
+    h+=`<section class="alert" aria-label="Not done"><div class="ah">${ICON.late}<span>Not done in ${esc(lab)}</span><b>${late.length}</b></div><div class="list">${late.map(rowHtml).join('')}</div><div class="af">Carried into ${esc(ymLabel(D.ym))}. Check one off when it’s done, or open it to skip it.</div></section>`; }
+  const cur=open.filter(x=>x.ym===D.ym);
   if(!open.length) h+=`<div class="empty">${all.length?'All done for '+ymLabel(D.ym)+'.':'Nothing on for '+ymLabel(D.ym)+'.'}<small>${done.length?done.length+' finished this month':''}</small></div>`;
   for(const c of CATS){
-    const L=open.filter(x=>task(x.tid).cat===c).sort((a,b)=>(a.ym>b.ym?1:-1)||task(a.tid).title.localeCompare(task(b.tid).title));
+    const L=cur.filter(x=>task(x.tid).cat===c).sort((a,b)=>task(a.tid).title.localeCompare(task(b.tid).title));
     if(!L.length) continue;
     h+=`<h2>${ICON[c].replace('class="i"','class="i ci"')}${c}<small>${L.length}</small></h2><div class="list">${L.map(rowHtml).join('')}</div>`;
   }
@@ -354,7 +360,7 @@ function renderMonth(){
 function renderYear(){
   const m0=YM_SEL||curM();
   const per=m=>D.tasks.filter(t=>t.months.includes(m));
-  let h=`<div class="yr">${MON.map((n,i)=>{ const L=per(i+1), by=CATS.map(c=>L.filter(t=>t.cat===c).length); return `<button class="mo${i+1===curM()?' now':''}" data-m="${i+1}" aria-pressed="${i+1===m0}"><b>${n.slice(0,3)}</b><span>${L.length} tasks</span><div class="bars">${by.map(k=>k?`<i style="flex:${k}"></i>`:'').join('')}</div></button>`; }).join('')}</div>`;
+  let h=backbar('The year')+`<div class="yr">${MON.map((n,i)=>{ const L=per(i+1), by=CATS.map(c=>L.filter(t=>t.cat===c).length); return `<button class="mo${i+1===curM()?' now':''}" data-m="${i+1}" aria-pressed="${i+1===m0}"><b>${n.slice(0,3)}</b><span>${L.length} tasks</span><div class="bars">${by.map(k=>k?`<i style="flex:${k}"></i>`:'').join('')}</div></button>`; }).join('')}</div>`;
   const L=per(m0);
   h+=`<h2>${MON[m0-1]}<small>${L.length} tasks</small></h2>`;
   for(const c of CATS){
@@ -390,7 +396,7 @@ function provCard(p){
 }
 
 /* ---------- interactions ---------- */
-$('tabs').onclick=e=>{ const b=e.target.closest('.tab'); if(!b) return; TAB=b.dataset.t; try{ localStorage.setItem('house.tab',TAB); }catch(x){} render(); window.scrollTo({top:0}); };
+if($('tabs')) $('tabs').onclick=e=>{ const b=e.target.closest('.tab'); if(!b) return; TAB=b.dataset.t; try{ localStorage.setItem('house.tab',TAB); }catch(x){} render(); window.scrollTo({top:0}); };
 $('view').addEventListener('click',async e=>{
   if(e.target.closest('[data-stop]')) return;
   const ch=e.target.closest('[data-who]'); if(ch){ WHOF=ch.dataset.who; renderMonth(); return; }
@@ -460,9 +466,8 @@ function openTask(t,x){
     ${x?`<div class="note">${ICON.late}<span>${x.ym===D.ym?'Due by the end of '+ymLabel(x.ym):'Carried over from '+ymLabel(x.ym)}${x.done?' · done'+(x.by?' by '+esc(WHO[x.by]||x.by):''):''}${x.todo&&x.todo!=='gone'?' · on your to-do list':''}</span></div>`:''}
     ${w?`<div class="note">${w.when==='warm'?ICON.sun:ICON.frost}<span>Waits for the weather: it shows up when Glenview’s forecast ${w.when==='warm'?'reaches '+w.high_f+'°':'drops to '+w.low_f+'°'}, between ${MON[w.window[0]-1]} and ${MON[w.window[1]-1]}. If that hasn’t happened, it shows up in ${t.months.map(m=>MON[m-1]).join(', ')}.</span></div>`:''}
     <div class="f"><label for="s-title">Task</label><input id="s-title" maxlength="120" value="${esc(t.title)}" placeholder="Clean the gutters"></div>
-    <div class="f"><span class="lab">Who</span>${segBtns('who',who)}<div class="seghint">${who?'Tap again to unassign.':'Not assigned yet.'}${t.appt?'':' Only Tom’s jobs go on the to-do list.'}</div></div>
+    <div class="f"><span class="lab">Who</span>${segBtns('who',who)}<div class="seghint">${who?'Tap again to unassign.':'Not assigned yet.'} Only Tom’s jobs go on the to-do list.</div></div>
     <div class="f" id="s-provwrap"${who==='contractor'||t.provider?'':' hidden'}><label for="s-prov">Provider</label><select id="s-prov">${provOpts}</select><div id="s-pcard"></div></div>
-    ${t.appt?`<div class="note">${ICON.todo}<span>Appointments always go on your to-do list too, whoever they’re for.</span></div>`:''}
     <div class="f"><span class="lab">Months</span><div class="mos" id="s-mos">${MS.map((m,i)=>`<button type="button" data-m="${i+1}" aria-pressed="${t.months.includes(i+1)}">${m}</button>`).join('')}</div></div>
     <div class="f"><label for="s-cat">Category</label><select id="s-cat">${CATS.map(c=>`<option${c===t.cat?' selected':''}>${c}</option>`).join('')}</select></div>
     <div class="f"><label for="s-notes">Notes</label><textarea id="s-notes" maxlength="1000" placeholder="Filter size, supplies, how it’s done">${esc(t.notes||'')}</textarea></div>
@@ -561,7 +566,7 @@ function toast(msg,undo){ const el=$('toast'); el.querySelector('span').textCont
 document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') load(); });
 /* ---------- settings: systems & appliances, providers ---------- */
 $('setbtn').onclick=()=>{
-  openSheet(`<h3>Settings</h3><div class="menu"><button type="button" data-go="systems">${ICON.box}<span>Systems &amp; appliances<small>${D.items.length?D.items.length+' recorded':'Model, serial, filter sizes'}</small></span><i>›</i></button><button type="button" data-go="providers">${ICON.wrench}<span>Providers<small>${D.providers.length} on file</small></span><i>›</i></button></div>`);
+  openSheet(`<h3>Settings</h3><div class="menu"><button type="button" data-go="year"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="1"/><path d="M4 10h16M9 3v4M15 3v4"/></svg><span>The year<small>Every job, month by month</small></span><i>›</i></button><button type="button" data-go="systems">${ICON.box}<span>Systems &amp; appliances<small>${D.items.length?D.items.length+' recorded':'Model, serial, filter sizes'}</small></span><i>›</i></button><button type="button" data-go="providers">${ICON.wrench}<span>Providers<small>${D.providers.length} on file</small></span><i>›</i></button></div>`);
   $('sheetbody').querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{ TAB=b.dataset.go; try{ localStorage.setItem('house.tab',TAB); }catch(x){} closeSheet(); render(); window.scrollTo({top:0}); });
 };
 
