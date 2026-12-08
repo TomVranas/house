@@ -7,7 +7,7 @@ Recurring upkeep for the Glenview house, at house.tomvranas.com. A Cloudflare Wo
 - **Daily run** (cron, 11:23 UTC): sets up the month on the 1st and its to-dos, picks up what was finished or deleted in To-do, and brings frost/cold/warm jobs forward when the Glenview forecast crosses their line.
 - **Who:** Tom, Allison or a contractor; whoever has a job this time gets it next time. Contractor jobs link to a provider (call, text, Book it).
 - **Systems:** photo of a rating label → Claude reads brand, model, serial, filter size, install date (~1¢ each).
-- **Access:** behind the Cloudflare Access app "Tom Vranas" (destination house.tomvranas.com).
+- **Access:** behind its own Cloudflare Access app "Travel + House" (destinations house.tomvranas.com and travel.tomvranas.com): Tom and Allison by email, plus the "iPhone widget" and "All Ready phone" service tokens so both phone apps open it in-app (via `GET /api/session`).
 
 ## Setup
 - `wrangler.jsonc`: KV namespace id for `HOUSE`, the cron, `TODO_ORIGIN`.
