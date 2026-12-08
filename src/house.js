@@ -1,10 +1,11 @@
 // House: recurring upkeep for the Glenview house. Its own app and storage; its only link to Tom's life-planner app is the To-do list.
 // KV (HOUSE): tasks (recurring templates), providers, items (systems & appliances), m:YYYY-MM (that month's instances by template id),
 // img:<id> (label photos).
-// An instance is {tid, ym, due, done, doneAt, by, who, todo, todoAt, todoDone, skip?, why?}. Tom's instances and every appointment
-// get a To-do task (area "House"); `todoDone` is the To-do state last seen, so a sync can tell which side changed.
+// An instance is {tid, ym, due, done, doneAt, by, who, todo, todoAt, todoDone, atodo?, atodoAt?, atodoDone?, skip?, why?}.
+// Jobs get a To-do task (area "House") on Tom's list (todo…) and on Allison's in All Ready (atodo…); `…Done` is the To-do state
+// last seen, so a sync can tell which side changed.
 import { SEED_TASKS, SEED_PROVIDERS } from './seed.js';
-import { todoClient } from './todo.js';
+import { todoLists } from './todo.js';
 import { TRADES, normTrade } from './trades.js';
 
 const TZ = 'America/Chicago';
@@ -70,34 +71,41 @@ async function ensureMonth(env, tasks, ym) {
 
 // ---- To-do link ----
 // Whose to-do list a job goes on. Tom: his jobs, both, and contractor jobs (someone has to book and check them).
-// Allison: hers, both and contractor jobs, once her to-do list exists (not built yet, so nothing is sent for her).
+// Allison: hers, both and contractor jobs, on her list in All Ready. Checked off on either list, it's done in both.
 const LISTS = { tom: ['tom', 'both', 'contractor'], allison: ['allison', 'both', 'contractor'] };
-const wants = (x, t) => !!t && !x.skip && LISTS.tom.includes(x.who);
-// Make the instance and its To-do task agree. Returns true if the instance changed (caller saves the month).
-async function syncTodo(todo, x, t) {
-  if (!todo.ready || x.todo === 'gone') return false;
-  let td = x.todo ? await todo.get(x.todo) : null;
-  if (x.todo && !td) { if (Date.now() - (x.todoAt || 0) < 180e3 || await todo.exists(x.todo)) return false; x.todo = 'gone'; return true; } // deleted in To-do: leave it off
+const wants = (x, t, who) => !!t && !x.skip && LISTS[who].includes(x.who);
+const FIELD = { tom: ['todo', 'todoAt', 'todoDone'], allison: ['atodo', 'atodoAt', 'atodoDone'] };
+// Make the instance and its tasks on both lists agree. Returns true if the instance changed (caller saves the month).
+async function syncTodo(lists, x, t) {
+  let changed = false;
+  for (const todo of lists.all) { try { if (await syncOne(todo, x, t)) changed = true; } catch (e) {} }
+  return changed;
+}
+async function syncOne(todo, x, t) {
+  const [ID, AT, DONE] = FIELD[todo.who];
+  if (!todo.ready || x[ID] === 'gone') return false;
+  let td = x[ID] ? await todo.get(x[ID]) : null;
+  if (x[ID] && !td) { if (Date.now() - (x[AT] || 0) < 180e3 || await todo.exists(x[ID])) return false; x[ID] = 'gone'; return true; } // deleted in To-do: leave it off
   if (!td) {
-    if (!wants(x, t) || x.done) return false;
+    if (!wants(x, t, todo.who) || x.done) return false;
     // Adopt one that's already there (same job this month) before adding another.
     const L = await todo.list();
     td = L.find((z) => z.area === 'House' && !z.done && ((z.house && z.house.ym === x.ym && z.house.tid === x.tid) || (z.title === t.title && String(z.due || '').slice(0, 7) === x.ym)));
     // Due the last day of the job's month (Tom's call).
     if (!td) td = await todo.create({ title: t.title, due: lastDay(x.ym) });
-    x.todo = td.id; x.todoAt = Date.now(); x.todoDone = !!td.done; return true;
+    x[ID] = td.id; x[AT] = Date.now(); x[DONE] = !!td.done; return true;
   }
-  if (!wants(x, t) && !td.done) { await todo.remove(td.id); x.todo = ''; delete x.todoDone; return true; }
-  const seen = x.todoDone == null ? !!td.done : x.todoDone;
-  if (!!td.done !== seen) { x.done = !!td.done; x.doneAt = x.done ? Date.now() : 0; x.by = x.done ? 'tom' : ''; x.todoDone = !!td.done; return true; } // changed in To-do
-  if (!!td.done !== !!x.done) { await todo.setDone(td.id, x.done); x.todoDone = !!x.done; return true; } // changed here
+  if (!wants(x, t, todo.who) && !td.done) { await todo.remove(td.id); x[ID] = ''; delete x[DONE]; return true; }
+  const seen = x[DONE] == null ? !!td.done : x[DONE];
+  if (!!td.done !== seen) { x.done = !!td.done; x.doneAt = x.done ? Date.now() : 0; x.by = x.done ? todo.who : ''; x[DONE] = !!td.done; return true; } // changed in To-do
+  if (!!td.done !== !!x.done) { await todo.setDone(td.id, x.done); x[DONE] = !!x.done; return true; } // changed here
   if (!td.done && (td.title !== t.title || td.due !== lastDay(x.ym))) await todo.update(td.id, { title: t.title, due: lastDay(x.ym) });
   return false;
 }
 async function syncMonth(env, todo, tasks, ym, cur) {
   cur = cur || await getJ(env, 'm:' + ym, {});
   let changed = false;
-  for (const x of Object.values(cur)) { const t = tasks.find((t) => t.id === x.tid); if (!t) continue; try { if (await syncTodo(todo, x, t)) changed = true; } catch (e) {} }
+  for (const x of Object.values(cur)) { const t = tasks.find((t) => t.id === x.tid); if (!t) continue; if (await syncTodo(todo, x, t)) changed = true; }
   if (changed) await putJ(env, 'm:' + ym, cur);
   return cur;
 }
@@ -137,7 +145,7 @@ async function weatherTriggers(env, todo, tasks) {
 
 // Daily (cron): set up the month on the 1st, pick up what was finished in To-do, and act on the forecast.
 export async function daily(env) {
-  const todo = todoClient(env);
+  const todo = todoLists(env);
   const { tasks } = await loadHouse(env);
   await weatherTriggers(env, todo, tasks);
   await syncAll(env, todo, tasks);
@@ -222,17 +230,17 @@ export async function apiGet(request, env) {
     const v = await env.HOUSE.get('img:' + img, { type: 'arrayBuffer' });
     return v ? new Response(v, { headers: { 'content-type': 'image/jpeg', 'cache-control': 'private, max-age=31536000' } }) : J({ error: 'not found' }, 404);
   }
-  const todo = todoClient(env);
+  const todo = todoLists(env);
   const { tasks, providers, items } = await loadHouse(env);
   let todoOk = todo.ready;
-  if (todoOk) { try { await todo.list(); } catch (e) { todoOk = false; } } // token missing or refused: show the house, say it isn't linked
-  const r = todoOk ? await syncAll(env, todo, tasks) : await syncAll(env, todoClient({}), tasks);
+  if (todoOk) { try { await todo.tom.list(); } catch (e) { todoOk = false; } } // token missing or refused: show the house, say it isn't linked
+  const r = todoOk ? await syncAll(env, todo, tasks) : await syncAll(env, todoLists({}), tasks);
   return J({ ym: r.now, tasks, providers, items, inst: r.inst, todo: todoOk, trades: TRADES });
 }
 
 export async function apiPost(request, env) {
   let b; try { b = await request.json(); } catch (e) { return J({ error: 'bad json' }, 400); }
-  const op = b && b.op, todo = todoClient(env);
+  const op = b && b.op, todo = todoLists(env);
   const { tasks, providers, items } = await loadHouse(env);
   const sync = async (x, t) => { try { await syncTodo(todo, x, t); } catch (e) {} };
 
@@ -252,7 +260,7 @@ export async function apiPost(request, env) {
     await putJ(env, 'tasks', left);
     const now = ymNow(), cur = await getJ(env, 'm:' + now, {}), gone = cur[b.id] || null;
     if (gone && !gone.done) {
-      if (gone.todo && gone.todo !== 'gone') { try { const td = await todo.get(gone.todo); if (td && !td.done) await todo.remove(td.id); } catch (e) {} }
+      for (const c of todo.all) { const id = gone[FIELD[c.who][0]]; if (id && id !== 'gone') { try { const td = await c.get(id); if (td && !td.done) await c.remove(td.id); } catch (e) {} } }
       delete cur[b.id]; await putJ(env, 'm:' + now, cur);
     }
     return J({ ok: true, tasks: left });
@@ -289,8 +297,8 @@ export async function apiPost(request, env) {
   if (op === 'book') {
     const t = tasks.find((t) => t.id === b.tid), p = providers.find((p) => p.id === b.provider);
     if (!t || !p) return J({ error: 'not found' }, 404);
-    if (!todo.ready) return J({ error: 'The To-do link isn’t set up yet.' }, 503);
-    try { await todo.create({ title: `Book ${p.name}: ${t.title}`, due: today(), notes: [p.trade, (p.phones || [])[0], (p.emails || [])[0]].filter(Boolean).join(' · ') }); }
+    if (!todo.tom.ready) return J({ error: 'The To-do link isn’t set up yet.' }, 503);
+    try { await todo.tom.create({ title: `Book ${p.name}: ${t.title}`, due: today(), notes: [p.trade, (p.phones || [])[0], (p.emails || [])[0]].filter(Boolean).join(' · ') }); }
     catch (e) { return J({ error: 'Couldn’t add it to your to-do list.' }, 502); }
     return J({ ok: true });
   }

@@ -38,6 +38,7 @@ globalThis.fetch = async (input, init) => {
   const req = input instanceof Request ? input : new Request(input, init);
   const u = new URL(req.url);
   if (u.host === 'me.tomvranas.com') { todoCalls++; if (req.headers.get('cf-access-client-id') !== 'test-id') return new Response('', { status: 302, headers: { location: 'https://login' } }); return todoApi(req); }
+  if (u.host === 'allready.tomvranas.com') return new Response('', { status: 302, headers: { location: 'https://login' } }); // Allison's list: covered by test-allison.mjs
   if (u.host === 'api.open-meteo.com') return new Response(JSON.stringify(meteo), { headers: { 'content-type': 'application/json' } });
   if (u.host === 'api.anthropic.com') { const body = await req.json(); claudeCalls.push(body); return new Response(JSON.stringify({ content: [{ type: 'text', text: JSON.stringify({ name: 'North Shore Gutters', trade: 'Gutters', contact: ['Mike Ross'], phones: ['847.555.0199'], emails: ['mike@nsgutters.com'], notes: 'nsgutters.com' }) }] }), { headers: { 'content-type': 'application/json' } }); }
   return realFetch(input, init);
